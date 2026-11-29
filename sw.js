@@ -1,8 +1,8 @@
 /* Planner de Estudos: guarda só os arquivos do próprio site para abrir sem internet.
    Nunca intercepta Google, Drive ou qualquer outro endereço. Trocar a versão do cache a cada entrega. */
-const CACHE = 'estudos-2026.11.26-1';
+const CACHE = 'estudos-2026.11.28-2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './apple-touch-icon.png',
-  './fonts/plus-jakarta-sans-400.woff2', './fonts/plus-jakarta-sans-500.woff2', './fonts/plus-jakarta-sans-600.woff2', './fonts/plus-jakarta-sans-700.woff2'];
+  './plus-jakarta-sans-400.woff2', './plus-jakarta-sans-500.woff2', './plus-jakarta-sans-600.woff2', './plus-jakarta-sans-700.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('estudos-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
