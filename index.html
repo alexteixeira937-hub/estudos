@@ -487,6 +487,48 @@ td.cb,th.cb{width:34px;padding-right:0}
 .cyn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cyrow .bar{height:6px}
 .cyv{text-align:right;color:var(--muted);font-size:12px;white-space:nowrap}
+/* símbolos de órgão + leque de editais */
+.sy-leg{--sa:#4e7a57;--ss:#e3ece2;--sd:#2f4f36}.sy-trib{--sa:#3d5f7e;--ss:#e1e9f0;--sd:#2c4a66}.sy-adm{--sa:#9a6b2f;--ss:#f3eadb;--sd:#7a531f}
+.sy-fisc{--sa:#6b5b8a;--ss:#ebe7f1;--sd:#4d3f68}.sy-seg{--sa:#4f5d6b;--ss:#e6e9ec;--sd:#36424e}.sy-edu{--sa:#2f6f6a;--ss:#dfecea;--sd:#1f4f4b}.sy-sau{--sa:#8a4f62;--ss:#f1e3e7;--sd:#6b3646}
+body.dark .sy-leg{--sa:#8dbb93;--ss:#1f3324;--sd:#b5d3b8}body.dark .sy-trib{--sa:#8fb0d0;--ss:#1b2a38;--sd:#b9d0e6}body.dark .sy-adm{--sa:#d0a468;--ss:#33271a;--sd:#e6c898}
+body.dark .sy-fisc{--sa:#b3a3d1;--ss:#2a2438;--sd:#d3c8e8}body.dark .sy-seg{--sa:#9aa8b6;--ss:#222a31;--sd:#c4cfd9}body.dark .sy-edu{--sa:#6fbab3;--ss:#19302e;--sd:#a6d8d3}body.dark .sy-sau{--sa:#d092a4;--ss:#381f28;--sd:#ecc0cd}
+.symb{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--ss);border:2px solid var(--sa);color:var(--sd);flex:none}
+.symb svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.fan{position:relative;z-index:30;display:flex;align-items:flex-start;gap:12px;height:46px;min-width:0;flex:0 1 auto}
+.fanstack{position:relative;flex:none;height:44px}
+.fanc{position:absolute;top:0;width:44px;height:44px;border-radius:50%;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center;background:var(--ss);border:2px solid var(--sa);color:var(--sd);box-shadow:0 0 0 3px var(--bg);transition:left .6s cubic-bezier(.2,.9,.25,1),transform .3s ease,box-shadow .3s ease}
+.fanc.on{transform:scale(1.06);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--sa)}
+.fanc svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fanc:focus-visible{outline:2px solid var(--p1);outline-offset:4px}
+.fanadd{background:var(--surface);border:2px dashed var(--muted);color:var(--p1);opacity:0;pointer-events:none;transition:left .6s cubic-bezier(.2,.9,.25,1) .17s,opacity .3s ease}
+.fan.open .fanadd{opacity:1;pointer-events:auto}
+.fanlv{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:var(--sa);color:var(--btnink);font:700 9px/17px system-ui,sans-serif;text-align:center;border:2px solid var(--bg);box-sizing:content-box;margin:-2px 0 0}
+.fanlab{position:absolute;top:50px;text-align:center;font-size:12px;line-height:1.25;font-weight:600;color:var(--ink-2);opacity:0;pointer-events:none;transition:opacity .3s ease;padding:0 4px;box-sizing:border-box;z-index:21}
+.fanbg{position:absolute;left:-10px;top:-10px;height:94px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:0 8px 24px rgba(29,42,34,.10);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:0}
+.fan.open .fanbg{opacity:1}
+.fanlab.on{color:var(--ink);font-weight:700}
+.fan.open .fanlab{opacity:1}
+.fantxt{min-width:0;display:flex;flex-direction:column;justify-content:center;height:44px;transition:opacity .2s ease}
+.fantxt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fantxt span{font-size:12px;color:var(--muted);white-space:nowrap}
+.fan.open .fantxt{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.fanc,.fanlab,.fantxt,.fanadd,.fanbg{transition:none!important}}
+/* sequência de estudo */
+.seqh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 6px}.seqh b{font-size:13px}
+.seqr{display:grid;grid-template-columns:30px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 6px;border-top:1px solid var(--line)}
+.seqr.nx{background:var(--p1-soft);border-radius:12px;border-top-color:transparent;padding:10px 10px;margin:4px -4px}
+.seqn{width:28px;height:28px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--ink-2)}
+.seqr.nx .seqn{border-color:var(--p1);color:var(--deep);background:var(--surface)}
+.seqr.dn .seqn{background:var(--p1);border-color:var(--p1);color:var(--btnink)}
+.seqn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.seqt{min-width:0;display:flex;flex-direction:column;gap:5px}.seqt b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seqt .bar{height:5px}
+.seqp{font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.seqr.nx .seqp{background:var(--surface);color:var(--deep);border:1px solid var(--p1)}
+.seqr.dn .seqp{background:var(--good-soft);color:var(--good)}
+.seqgo{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--p1);cursor:pointer;padding:0}
+.seqgo svg{width:14px;height:14px;fill:currentColor}
+@media (max-width:900px){.seqr{grid-template-columns:28px minmax(0,1fr) auto}.seqr .seqp{display:none}}
 .mini7{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:112px}
 .mini7>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%}
 .mini7 i{display:block;width:60%;max-width:22px;border-radius:4px 4px 0 0}
@@ -790,7 +832,7 @@ p,.note{text-wrap:pretty}
   .side{display:none}
   .main{padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
   .top{gap:8px;margin-bottom:16px;flex-wrap:nowrap}
-  .top #planSel{flex:1 1 0;min-width:0;text-overflow:ellipsis}
+  .top .fan{flex:1 1 0;min-width:0}
   .top .spacer,#darkBtn,.countpill input,#fsBanner{display:none!important}
   .countpill{padding:8px 12px;flex:0 0 auto}
   .btn,.round{min-height:40px}
@@ -993,7 +1035,7 @@ svg .fc-e{fill:var(--fc-e)}svg .fc-t{fill:var(--fc-t)}svg .fc-c{fill:var(--fc-c)
   </aside>
   <main class="main">
     <div class="top" id="top">
-      <select class="pill" id="planSel" title="Trocar de edital" aria-label="Edital aberto"></select>
+      <div class="fan" id="planFan" role="group" aria-label="Editais"></div>
       <div class="spacer"></div>
       <div class="countpill" id="cpill"></div>
       <button class="btn sec" data-act="search" id="searchBtn" aria-label="Buscar (⌘K)" title="Buscar (⌘K)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lb">Buscar</span><kbd>⌘K</kbd></button>
@@ -1013,7 +1055,7 @@ svg .fc-e{fill:var(--fc-e)}svg .fc-t{fill:var(--fc-t)}svg .fc-c{fill:var(--fc-c)
 (function(){
 'use strict';
 /* ================= app ================= */
-const APP_VERSION='2026.12.17-2';
+const APP_VERSION='2026.12.18-1';
 const GOOGLE_CLIENT_ID='681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file openid email';
 const DFILE='planner-estudos-dados.json',DFOLDER='Planner de Estudos - backups';
@@ -1664,12 +1706,84 @@ function applyTheme(){
 function toggleTheme(){try{localStorage.setItem(K.theme,isDark()?'light':'dark')}catch(e){}applyTheme();chrome();if(P&&!locked)render()}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!themePref()){applyTheme();chrome();if(P&&!locked)render()}})}catch(e){}
 
+/* ================= símbolos por tipo de órgão + leque de editais ================= */
+const SYMS={
+  leg:{n:'Legislativo',cls:'leg',d:'M3 20h18 M5 20v-5 M9 20v-5 M15 20v-5 M19 20v-5 M4 15h16 M7 15a5 5 0 0 1 10 0 M12 10V7'},
+  cmun:{n:'Câmara Municipal',cls:'leg',d:'M3 9l9-5 9 5z M5.5 9v9 M9.5 9v9 M14.5 9v9 M18.5 9v9 M3 20h18'},
+  trib:{n:'Tribunal',cls:'trib',d:'M12 4v16 M7 20h10 M4 7h16 M5 7l-3 6h6z M2 13a3 3 0 0 0 6 0 M19 7l-3 6h6z M16 13a3 3 0 0 0 6 0'},
+  adm:{n:'Órgão administrativo',cls:'adm',d:'M5 21V4h9v17 M14 9h5v12 M3 21h18 M8 8h2 M8 12h2 M8 16h2'},
+  fisc:{n:'Fiscal e tributário',cls:'fisc',d:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M9.5 9.5c0-1 1-1.8 2.5-1.8s2.5.8 2.5 1.8-1 1.6-2.5 1.9-2.5.9-2.5 1.9 1 1.8 2.5 1.8 2.5-.8 2.5-1.8 M12 6.5v1.2 M12 16.3v1.2'},
+  seg:{n:'Segurança',cls:'seg',d:'M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z M9 12l2 2 4-4'},
+  edu:{n:'Educação',cls:'edu',d:'M2 9l10-5 10 5-10 5z M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5 M22 9v6'},
+  sau:{n:'Saúde',cls:'sau',d:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'}
+};
+const SYM_LV={F:'Federal',E:'Estadual',M:'Municipal'};
+const symSVG=(k,sz)=>`<svg viewBox="0 0 24 24" aria-hidden="true"${sz?` width="${sz}" height="${sz}"`:''}><path d="${(SYMS[k]||SYMS.adm).d}"/></svg>`;
+const symNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+/* o app descobre o tipo e o nível pelo nome do edital; a escolha manual (Edital e matérias) vence */
+function symAuto(plan){
+  const pl=DATA&&DATA.plans&&DATA.plans[plan.id],t=symNorm(plan.name+' '+((pl&&pl.meta&&pl.meta.title)||''));
+  let k='adm';
+  if(/senado|camara dos deputados|congresso|assembleia|\b(alba|alesp|alerj|alemg|alerj|alerp)\b/.test(t))k='leg';
+  else if(/camara (municipal|de vereadores|de |do |da )|vereador|\bcm[a-z]{2,3}\b/.test(t))k='cmun';
+  else if(/tribunal|\b(trt|trf|tre|tst|stf|stj|stm|tjm|cnj|tcu|tce|tcm)\b|\btj[a-z]{0,2}\b|justica|juizado|forum/.test(t))k='trib';
+  else if(/receita|fazenda|sefaz|tributar|auditor fiscal|\bicms\b/.test(t))k='fisc';
+  else if(/policia|\b(pf|prf|pm|pc|gcm|depen)\b|bombeiro|guarda municipal|penitenciar|seguranca publica/.test(t))k='seg';
+  else if(/hospital|saude|anvisa|\b(sus|fiocruz|ebserh|sms)\b/.test(t))k='sau';
+  else if(/universidade|instituto federal|educacao|escola|\b(mec|inep|capes)\b|\bu[f][a-z]{2,}\b|\bif[a-z]{2,}\b/.test(t))k='edu';
+  let lv='';
+  if(k==='cmun'||/prefeitura|municipal|vereador|guarda municipal|\bsms\b/.test(t))lv='M';
+  else if(/estadual|assembleia|\btj[a-z]{0,2}\b|\btce\b|sefaz|governo d|secretaria d[eao] estado|\b(pm|pc)\b|policia (civil|militar)|bombeiro/.test(t))lv='E';
+  else if(/federal|senado|camara dos deputados|congresso|\b(trt|trf|tre|tst|stf|stj|stm|tcu|inss|ibge|pf|prf|cgu|cnu|mapa|anvisa|fiocruz|ebserh|mec)\b|ministerio|universidade federal|instituto federal/.test(t))lv='F';
+  return {k,lv};
+}
+function planSym(plan){const a=symAuto(plan),k=SYMS[plan.sym]?plan.sym:a.k,lv=plan.lv==='-'?'':(SYM_LV[plan.lv]?plan.lv:a.lv);return {k,lv,cls:SYMS[k].cls,auto:a}}
+function fanToggle(open){
+  UI.fanOpen=open===undefined?!UI.fanOpen:!!open;fanLayout();
+}
+function fanLayout(){
+  const box=$('#planFan');if(!box)return;
+  const L=(C&&C.plans)||[];if(!L.length){box.innerHTML='';box.dataset.sig='';return}
+  const sig=L.map(p=>p.id+'|'+p.name+'|'+(p.sym||'')+'|'+(p.lv||'')+'|'+planSym(p).k+planSym(p).lv).join('~');
+  if(box.dataset.sig!==sig){
+    box.dataset.sig=sig;
+    box.innerHTML=`<div class="fanstack"><i class="fanbg" aria-hidden="true"></i>${L.map(p=>{const s=planSym(p);return `<button type="button" class="fanc sy-${s.cls}" data-act="fancl" data-id="${esc(p.id)}">${symSVG(s.k)}${s.lv?`<i class="fanlv" aria-hidden="true">${s.lv}</i>`:''}</button>`}).join('')}
+      <button type="button" class="fanc fanadd" data-act="fanadd" aria-label="Adicionar edital"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      ${L.map(p=>`<span class="fanlab" data-lid="${esc(p.id)}" aria-hidden="true"></span>`).join('')}<span class="fanlab fanaddl" aria-hidden="true">Adicionar</span></div>
+    <div class="fantxt"><b></b><span></span></div>`;
+  }
+  const open=!!UI.fanOpen,n=L.length,act=L.find(p=>p.id===C.active)||L[0],order=[act].concat(L.filter(p=>p!==act));
+  const r=box.getBoundingClientRect(),avail=Math.max(220,innerWidth-Math.max(0,r.left)-12),slot=Math.max(62,Math.min(104,Math.floor(avail/(n+1)))),STEP=34;
+  box.classList.toggle('open',open);
+  box.querySelector('.fanstack').style.width=(44+(n-1)*STEP)+'px';
+  box.querySelector('.fanbg').style.width=((n+1)*slot+20)+'px';
+  box.querySelectorAll('.fanc[data-id]').forEach(b=>{
+    const p=L.find(x=>x.id===b.dataset.id),i=order.indexOf(p),on=i===0;
+    b.style.left=(open?i*slot+Math.round((slot-44)/2):i*STEP)+'px';b.style.zIndex=20-i;b.style.transitionDelay=(i*50)+'ms';
+    b.classList.toggle('on',on);b.title=p.name;
+    b.setAttribute('aria-label',open?(on?p.name+' (em uso)':'Trocar para '+p.name):'Trocar de edital: '+p.name+' em uso');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+  box.querySelectorAll('.fanlab[data-lid]').forEach(l=>{
+    const p=L.find(x=>x.id===l.dataset.lid),i=order.indexOf(p),on=i===0;
+    l.textContent=p.name;l.classList.toggle('on',on);
+    l.style.left=(i*slot)+'px';l.style.width=slot+'px';l.style.transitionDelay=open?(200+i*50)+'ms':'0ms';
+  });
+  const ab=box.querySelector('.fanadd'),al=box.querySelector('.fanaddl');
+  ab.style.left=(open?n*slot+Math.round((slot-44)/2):(n-1)*STEP+10)+'px';ab.style.zIndex=1;ab.tabIndex=open?0:-1;
+  al.style.left=(n*slot)+'px';al.style.width=slot+'px';al.style.transitionDelay=open?(250+n*40)+'ms':'0ms';
+  const tx=box.querySelector('.fantxt');tx.querySelector('b').textContent=act.name;
+  tx.querySelector('span').textContent=n>1?'+'+(n-1)+(n>2?' outros editais':' outro edital'):'Edital em uso';
+}
+function renderFan(){fanLayout()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&UI.fanOpen){fanToggle(false);const b=document.querySelector('#planFan .fanc.on');if(b)b.focus()}});
+window.addEventListener('resize',()=>{if(UI.fanOpen)fanLayout()});
+
 /* ================= chrome ================= */
 function chrome(){
   applyTheme();
   const db=$('#darkBtn');db.innerHTML=isDark()?'<span aria-hidden="true">☀︎</span><span class="lb">Modo diurno</span>':'<span aria-hidden="true">☾</span><span class="lb">Modo noturno</span>';db.setAttribute('aria-label',isDark()?'Modo diurno':'Modo noturno');
-  const sel=$('#planSel');
-  sel.innerHTML=C.plans.map(p=>`<option value="${esc(p.id)}" ${p.id===C.active?'selected':''}>${multiC()&&p.id===C.active?'★ ':''}${esc(p.name)}</option>`).join('')+`<option value="__new">＋ ${P&&P.topics.length?'Novo concurso':'Novo edital'}…</option>`;sel.title=multiC()?'Concurso ativo':'Trocar de edital';
+  renderFan();
   $('#top').style.display=P&&!locked?'':'none';
   if(P){const k=exK(),cp=$('#cpill'),sig=k+'|'+M().exam+'|'+today();if(cp&&cp.dataset.sig!==sig){cp.dataset.sig=sig;const eb='<button class="ico ink" data-act="exammodal" title="Data da prova: marcada, estimada ou sem data" aria-label="Data da prova">✎</button>';
     cp.innerHTML=k==='sem'?`<span>Prova <b>sem data</b></span>${eb}`:k==='est'?`<span>Faltam <b>~${examLeft()}</b> dias</span>${eb}`:`<span>Faltam <b id="daysLeft">${examLeft()}</b> dias</span><input type="date" id="examDate" value="${M().exam}" title="Data da prova" aria-label="Data da prova">${eb}`}}
@@ -1771,6 +1885,20 @@ function vWelcome(){
 }
 
 /* ---------- Início ---------- */
+/* sequência de estudo: concluídas primeiro, depois a ordem de prioridade (a mesma que escolhe a "próxima do ciclo") */
+function seqList(rows){
+  const W=weakBy(),k=r=>{if(r.falta<=0)return -1;const w=W[r.x.s];return r.falta/r.h+(w?0.15*Math.min(5,w.fg+w.fr)/5:0)};
+  const done=rows.filter(r=>r.falta<=0),pend=rows.filter(r=>r.falta>0).sort((a,b)=>k(b)-k(a));
+  const out=done.map(r=>({r,lb:'Concluída',cl:'dn'}));
+  pend.forEach((r,i)=>out.push({r,cl:i===0?'nx':'',lb:i===0?'Próxima':i===1?'Na sequência':(i===pend.length-1&&pend.length>=3?'Por último':'Em seguida')}));
+  return out;
+}
+function seqHTML(rows){
+  if(!rows.length)return '';
+  const L=seqList(rows),cr=modOn('cronometro');
+  return `<div class="seqh"><b>Sequência de estudo</b><span class="leg">muda sozinha · toque em ▶ para estudar outra antes</span></div>
+  <div class="seqs">${L.map((x,i)=>{const r=x.r;return `<div class="seqr ${x.cl}"><span class="seqn">${x.cl==='dn'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':i+1}</span><div class="seqt"><b>${esc(r.x.s)}${r.x.rot?' <span class="pill sm">↻</span>':''}</b><div class="bar"><i style="width:${Math.min(100,pct(r.done,r.h||1))}%;${r.done>=r.h?'background:var(--good)':''}"></i></div></div><span class="seqp">${x.lb}<span class="sr" style="position:absolute;left:-9999px"> · ${hm(r.done*60)} de ${hm(r.h*60)}</span></span>${cr&&x.cl!=='dn'?`<button class="seqgo" data-act="cystart" data-s="${esc(r.x.s)}" title="Estudar ${esc(r.x.s)} agora" aria-label="Estudar ${esc(r.x.s)} agora"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`:`<span class="cyv">${hm(r.done*60)} / ${hm(r.h*60)}</span>`}</div>`}).join('')}</div>`;
+}
 function cycRows(){
   const m=M(),cy=(M().cycle||[]).length?cycleList():[],t=today(),wk=monday(t),end=addDays(wk,6);
   return cy.map(x=>{const h=m.hours*(+x.p||0)/100,done=minutesIn(wk,end,x.s)/60;return {x,h,done,falta:Math.max(0,h-done)}}).filter(r=>r.h>0&&r.x.s!=='Revisão');
@@ -1800,7 +1928,7 @@ function vInicio(){
   const cycCard=nxt?`<div class="box nextbox"><div class="boxh"><h3>Próxima do ciclo</h3><a href="#ciclos" class="lnk">ver ciclo →</a></div>
       <div class="nextrow"><div><div class="nextsub">${esc(nxt.x.s)}${nxt.x.rot?' <span class="pill sm">↻ rodízio</span>':''}${subjLink(nxt.x.s,'abrir material')}</div><div class="leg">${nxt.falta>0?'Faltam <b>'+hm(nxt.falta*60)+'</b> nesta semana':'Meta da semana cumprida ✓'} · ${hm(nxt.done*60)} de ${hm(nxt.h*60)}${nxt.weak?' · '+nxt.weak:''}</div></div>
       ${modOn('cronometro')?`<button class="btn" data-act="cystart" data-s="${esc(nxt.x.s)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>${T.run&&T.subj===nxt.x.s?'Estudando…':'Estudar agora'}</button>`:''}</div>
-      <div class="cyclist">${rows.map(r=>`<div class="cyrow"><span class="cydot" style="background:${color(r.x.s)}"></span><span class="cyn">${esc(r.x.s)}</span><div class="bar"><i style="width:${Math.min(100,pct(r.done,r.h||1))}%;${r.done>=r.h?'background:var(--good)':''}"></i></div><span class="cyv">${hm(r.done*60)} / ${hm(r.h*60)}</span></div>`).join('')}</div>
+      ${seqHTML(rows)}
     </div>`:'';
   const schedCard=modOn('cronograma')&&(items.length||!nxt)?`<div class="box"><div class="boxh"><h3>Hoje no cronograma</h3><a href="#cronograma" class="lnk">abrir →</a></div><div class="tlist">${items.length?items.map(schedLine).join(''):'<div class="empty">Nada marcado para hoje.</div>'}</div></div>`:'';
   const ovN=modOn('cronograma')?overdue().length:0;
@@ -1918,6 +2046,7 @@ function vEdital(){
     <span>Nome do ${multiC()?'concurso':'edital'}</span><input type="text" class="grow" value="${esc((C.plans.find(p=>p.id===C.active)||{}).name||'')}" data-act="planname">
     <span>Banca</span><input type="text" value="${esc(m.banca||'')}" placeholder="${esc(bancaOf(C.active)||'ex.: FGV')}" data-act="banca" style="width:130px" list="bancaList"><datalist id="bancaList">${['FGV','FCC','Cebraspe','Vunesp','Cesgranrio','IBFC','Idecan','Quadrix','AOCP'].map(b=>`<option value="${b}">`).join('')}</datalist>
   </div>
+  ${(()=>{const pp=C.plans.find(p=>p.id===C.active);if(!pp)return '';const sy=planSym(pp);return `<div class="row" style="margin-bottom:10px;align-items:center"><span class="symb sy-${sy.cls}" style="width:40px;height:40px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${SYMS[sy.k].d}"/></svg></span><span>Símbolo</span><select data-act="plansym" aria-label="Símbolo do edital"><option value="">Automático (${SYMS[sy.auto.k].n})</option>${Object.entries(SYMS).map(([k,v])=>`<option value="${k}" ${pp.sym===k?'selected':''}>${v.n}</option>`).join('')}</select><span>Nível</span><select data-act="planlv" aria-label="Nível do órgão"><option value="">Automático${sy.auto.lv?' ('+SYM_LV[sy.auto.lv]+')':''}</option>${Object.entries(SYM_LV).map(([k,v])=>`<option value="${k}" ${pp.lv===k?'selected':''}>${v}</option>`).join('')}<option value="-" ${pp.lv==='-'?'selected':''}>Sem letra</option></select></div><p class="note">O símbolo aparece no círculo do topo e muda de acordo com o nome do edital. Se o app errar o tipo, escolha aqui.</p>`})()}
   <h2>Matérias (${subs.length})</h2>
   ${subs.length?`<div class="mats">${subs.map((s,i)=>matCard(s,i,cnt[s.n]||{},ers[s.n])).join('')}</div>`:'<div class="empty">Nenhuma matéria ainda.</div>'}
   ${modOn('erros')&&P.errs.length?'<p class="note">O botão de <b>erros</b> no cartão abre o Caderno de erros na matéria. No Planejamento, cada tópico mostra quantos erros você anotou nele (âmbar a partir de 3, vermelho a partir de 5 ou quando errou de novo).</p>':''}
@@ -4938,10 +5067,13 @@ function bulkImport(txt){
 /* ================= events ================= */
 document.addEventListener('click',async e=>{
   if(e.target.classList&&e.target.classList.contains('modal')&&!e.target.dataset.keep){closeModal();return}
+  if(UI.fanOpen&&!e.target.closest('#planFan'))fanToggle(false);
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id;
   if(el.tagName==='SELECT'||el.tagName==='INPUT'&&el.type!=='button')return;
   switch(a){
+    case 'fancl': {if(!UI.fanOpen){fanToggle(true);break}fanToggle(false);if(id&&id!==C.active)switchPlan(id);break}
+    case 'fanadd': fanToggle(false);newPlanModal();break;
     case 'skip': $('#view').focus();break;
     case 'mclose': closeModal();break;
     case 'reload': location.reload();break;
@@ -5270,6 +5402,8 @@ document.addEventListener('change',e=>{
     case 'dailysubj': M().dailySubj=el.value;save('meta');break;
     case 'revdays': M().revDays=Math.max(0,+el.value||0);save('meta');break;
     case 'planname': {const p=C.plans.find(x=>x.id===C.active);if(p&&el.value.trim()){p.name=el.value.trim();save('config');chrome()}break}
+    case 'plansym': {const p=C.plans.find(x=>x.id===C.active);if(p){if(el.value)p.sym=el.value;else delete p.sym;save('config');chrome();render()}break}
+    case 'planlv': {const p=C.plans.find(x=>x.id===C.active);if(p){if(el.value)p.lv=el.value;else delete p.lv;save('config');chrome();render()}break}
     case 'scolor': subjects()[+el.dataset.i].c=el.value;save('meta');render();break;
     case 'sblock': subjects()[+el.dataset.i].b=el.value;save('meta');break;
     case 'smode': {const sb=subjects()[+el.dataset.i];sb.mode=el.value==='livre'?'livre':'top';if(sb.mode==='top')delete sb.qw;save('meta');render();
