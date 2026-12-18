@@ -1055,7 +1055,7 @@ svg .fc-e{fill:var(--fc-e)}svg .fc-t{fill:var(--fc-t)}svg .fc-c{fill:var(--fc-c)
 (function(){
 'use strict';
 /* ================= app ================= */
-const APP_VERSION='2026.12.18-1';
+const APP_VERSION='2026.12.18-2';
 const GOOGLE_CLIENT_ID='681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file openid email';
 const DFILE='planner-estudos-dados.json',DFOLDER='Planner de Estudos - backups';
@@ -1095,7 +1095,7 @@ const VIEWS=[
  ['cronometro','Cronômetro','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',null,true],
  ['tempo','Tempo de estudos','<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6"/>',null,true],
  ['erros','Caderno de erros','<path d="M6 3h12v18l-6-4-6 4z"/><path d="M10 8l4 4M14 8l-4 4"/>',null,true],
- ['redacao','Redação','<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',null,true],
+ ['redacao','Discursiva','<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',null,true],
  ['simulados','Simulados','<path d="M9 4h6M8 4h8v4l-3 4 3 4v4H8v-4l3-4-3-4z"/>',null,true],
  ['estatisticas','Estatísticas','<path d="M5 20V12M12 20V5M19 20v-9"/>',null,true],
  ['semana','Resumo da semana','<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 13h3M8 17h8"/>',null,true],
@@ -1105,7 +1105,7 @@ const VIEWS=[
 /* Estatísticas: um item só no menu, com abas Geral · Semana · Desempenho · Nota e mapa */
 const STATS=[['estatisticas','Geral'],['semana','Semana'],['desempenho','Desempenho'],['nota','Nota e mapa']];
 const DEF_CONFIG={quotes:[],qBuiltIn:true,name:'',greet:'Olá',active:'',plans:[],mods:{}};
-const defMeta=()=>({goals:null,reds:[],title:'',exam:iso(new Date(Date.now()+90*864e5)),hours:20,port:false,revDays:14,grid:{},cycle:[],subjects:[],startGen:'',sim:{gN:'Gerais',eN:'Específicos',gT:30,eT:30,gW:1,eW:2,min:6},sims:[]});
+const defMeta=()=>({goals:null,reds:[],title:'',exam:iso(new Date(Date.now()+90*864e5)),hours:20,port:false,revDays:14,grid:{},cycle:[],subjects:[],startGen:'',disc:{items:[],min:null},sim:{gN:'Gerais',eN:'Específicos',gT:30,eT:30,gW:1,eW:2,min:6},sims:[]});
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s);
@@ -1149,7 +1149,7 @@ let MIG_PRE=null,MIG_BANK=null,BANK_NOW=false;
 function emptyBank(){return {topics:[],errs:[],cards:[],logs:[],qbox:[],arch:{}}}
 function blankDoc(){return {app:'estudos-planner',version:3,savedAt:'',config:clone(DEF_CONFIG),plans:{},bank:emptyBank()}}
 function emptyPlan(){return {meta:defMeta(),sched:[]}}
-function fixPlan(p){p=isObj(p)?p:emptyPlan();p.meta=Object.assign(defMeta(),p.meta||{});p.meta.sim=Object.assign(defMeta().sim,p.meta.sim||{});['sims','subjects','reds'].forEach(k=>{if(!Array.isArray(p.meta[k]))p.meta[k]=[]});if(!Array.isArray(p.sched))p.sched=[];sortByDate(p.sched);if(p.cov!=null&&!isObj(p.cov))delete p.cov;return p}
+function fixPlan(p){p=isObj(p)?p:emptyPlan();p.meta=Object.assign(defMeta(),p.meta||{});p.meta.sim=Object.assign(defMeta().sim,p.meta.sim||{});fixSim(p.meta.sim);if(!isObj(p.meta.disc)||!Array.isArray(p.meta.disc.items))p.meta.disc={items:[],min:null};p.meta.disc.items=p.meta.disc.items.filter(isObj);['sims','subjects','reds'].forEach(k=>{if(!Array.isArray(p.meta[k]))p.meta[k]=[]});if(!Array.isArray(p.sched))p.sched=[];sortByDate(p.sched);if(p.cov!=null&&!isObj(p.cov))delete p.cov;return p}
 function fixBank(B){BANKK.forEach(k=>{if(k!=='errf'&&!Array.isArray(B[k]))B[k]=[]});if(!isObj(B.arch))B.arch={};Object.keys(B.arch).forEach(y=>{if(!Array.isArray(B.arch[y]))delete B.arch[y]});fixFused(B);migPlan(B);return B}
 const planHasOld=p=>isObj(p)&&(BANKK.some(k=>Array.isArray(p[k])&&p[k].length)||(isObj(p.arch)&&Object.values(p.arch).some(a=>Array.isArray(a)&&a.length)));
 function needsBank(d){try{return Object.values((d&&d.plans)||{}).some(planHasOld)}catch(e){return false}}
@@ -2024,7 +2024,7 @@ function matCard(s,i,c,o){
     <div class="mtop"><input type="color" value="${s.c}" data-act="scolor" data-i="${i}" aria-label="Cor de ${n}" title="Trocar a cor"><input type="text" class="mname" value="${n}" data-act="sname" data-i="${i}" aria-label="Nome da matéria" title="${n}"></div>
     <div class="mstat"><span><b>${c.n||0}</b> ${c.n===1?'tópico':'tópicos'}</span><span><b>${c.f||0}</b> ${c.f===1?'finalizado':'finalizados'}</span>${erb}</div>
     <div class="mgrid">
-      <label>Bloco<select data-act="sblock" data-i="${i}">${Object.entries(BLOCKS).map(([k,l])=>`<option value="${k}" ${s.b===k?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Bloco<select data-act="sblock" data-i="${i}">${simBlocks().map(b=>[b.id,b.n]).concat([['O','Outro']]).map(([k,l])=>`<option value="${k}" ${s.b===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
       <label>Modo<select data-act="smode" data-i="${i}" title="Por tópicos: segue a lista de tópicos. Livre: estuda por tempo e questões"><option value="top" ${!livre?'selected':''}>Por tópicos</option><option value="livre" ${livre?'selected':''}>Livre</option></select></label>
       <label>Questões na prova<input type="number" min="0" inputmode="numeric" value="${s.q==null?'':s.q}" placeholder="?" data-act="sq" data-i="${i}"></label>
       ${livre?`<label>Meta de questões/semana<input type="number" min="0" inputmode="numeric" value="${s.qw||''}" placeholder="opcional" data-act="sqw" data-i="${i}"></label>`:''}
@@ -2062,12 +2062,19 @@ function vEdital(){
   <div class="row" style="margin-top:8px"><button class="btn" data-act="bulk">Importar tópicos</button><button class="btn sec" data-act="edgem" data-tgt="#bulkGemFb">✦ Copiar comando do Gemini</button></div><div id="bulkGemFb"></div>
   <h2>Prova e pontuação</h2>
   <div class="row" style="margin-bottom:12px"><span>Data da prova: <b>${esc(examLbl())}</b></span><button class="btn sm sec" data-act="exammodal">Mudar</button></div>
-  <p class="note">Usado nos Simulados para calcular a nota no formato do edital. Peso e número de questões de cada bloco.</p>
-  <table><thead><tr><th>Bloco</th><th class="num">Questões</th><th class="num">Peso</th></tr></thead><tbody>
-    <tr><td><input type="text" value="${esc(m.sim.gN)}" data-act="simcfg" data-k="gN"></td><td class="num"><input type="number" min="1" value="${m.sim.gT}" data-act="simcfg" data-k="gT"></td><td class="num"><input type="number" min="0" step="0.5" value="${m.sim.gW}" data-act="simcfg" data-k="gW"></td></tr>
-    <tr><td><input type="text" value="${esc(m.sim.eN)}" data-act="simcfg" data-k="eN"></td><td class="num"><input type="number" min="0" value="${m.sim.eT}" data-act="simcfg" data-k="eT"></td><td class="num"><input type="number" min="0" step="0.5" value="${m.sim.eW}" data-act="simcfg" data-k="eW"></td></tr>
+  <p class="note">Usado nos Simulados para calcular a nota no formato do edital. Cada bloco tem número de questões, peso e o <b>mínimo em pontos</b> (acertos × peso) para não ser eliminado nele. Deixe o mínimo vazio se o edital não elimina por bloco. O edital pode ter 1 bloco ou mais.</p>
+  <table><thead><tr><th>Bloco</th><th class="num">Questões</th><th class="num">Peso</th><th class="num hidem">Pontos máx.</th><th class="num">Mínimo (pontos)</th><th></th></tr></thead><tbody>
+  ${simBlocks().map((b,i)=>`<tr><td><input type="text" value="${esc(b.n)}" data-act="blkcfg" data-i="${i}" data-k="n"></td><td class="num"><input type="number" min="0" value="${b.t}" data-act="blkcfg" data-i="${i}" data-k="t"></td><td class="num"><input type="number" min="0" step="0.5" value="${b.w}" data-act="blkcfg" data-i="${i}" data-k="w"></td><td class="num hidem" id="bmx${i}">${fp(b.t*b.w)}</td><td class="num"><input type="number" min="0" step="0.5" value="${b.min==null?'':b.min}" placeholder="sem corte" data-act="blkcfg" data-i="${i}" data-k="min"> <span class="note" id="bpc${i}">${b.min!=null&&b.t*b.w?'= '+Math.round(b.min/(b.t*b.w)*100)+'%':''}</span></td><td>${simBlocks().length>1?`<button class="ico ink" data-act="blkdel" data-id="${esc(b.id)}" aria-label="Remover bloco">✕</button>`:''}</td></tr>`).join('')}
   </tbody></table>
-  <div class="row"><span>Nota mínima para passar (0 a 10)</span><input type="number" min="0" max="10" step="0.1" value="${m.sim.min}" data-act="simcfg" data-k="min" style="width:90px"></div>
+  <div class="row" style="margin-top:8px"><button class="btn sm sec" data-act="blkadd">+ Adicionar bloco</button></div>
+  <div class="row"><span>Nota mínima no total (0 a 10, opcional)</span><input type="number" min="0" max="10" step="0.1" value="${totMin()==null?'':totMin()}" placeholder="sem corte" data-act="simmin" style="width:110px"></div>
+  <p class="note">Preencha só se o edital tiver corte no total. Se o corte é por bloco (como no Senado), deixe vazio.</p>
+  <p style="margin:18px 0 6px"><b>Discursiva</b> <span class="note">(opcional)</span></p>
+  ${m.disc.items.length?`<table><thead><tr><th>Questão</th><th class="num">Pontos</th><th></th></tr></thead><tbody>
+  ${m.disc.items.map((x,i)=>`<tr><td><input type="text" value="${esc(x.n||'')}" data-act="disccfg" data-i="${i}" data-k="n"></td><td class="num"><input type="number" min="0" step="0.5" value="${x.p}" data-act="disccfg" data-i="${i}" data-k="p"></td><td><button class="ico ink" data-act="discdel" data-i="${i}" aria-label="Remover questão">✕</button></td></tr>`).join('')}
+  <tr class="tot"><td><b>Total</b></td><td class="num" id="dmax"><b>${fp(discMax())}</b></td><td></td></tr></tbody></table>
+  <div class="row"><span>Mínimo no total da discursiva (pontos)</span><input type="number" min="0" step="0.5" value="${discMin()==null?'':discMin()}" placeholder="sem corte" data-act="discmin" style="width:110px"> <span class="note" id="dpc">${discMin()!=null&&discMax()?'= '+Math.round(discMin()/discMax()*100)+'%':''}</span></div>`:'<p class="note">Sem discursiva configurada. Adicione as questões com os pontos de cada uma para registrar e comparar com o corte.</p>'}
+  <div class="row" style="margin-top:8px"><button class="btn sm sec" data-act="discadd">+ Questão</button>${m.disc.items.length?'':'<button class="btn sm sec" data-act="discpreset">Modelo Senado (2 × 40, corte 48)</button>'}</div>
   <h2>Reassociar tópicos (edital novo)</h2>
   <p class="note">Saiu um edital com tópicos novos? Passe as revisões, os erros, as fichas e as sessões de estudo dos tópicos antigos para os novos, sem perder nada.</p>
   <div class="row"><button class="btn sec" data-act="reassoc">Abrir Reassociar</button></div>
@@ -2546,30 +2553,56 @@ function vTempo(){
 }
 
 /* ---------- Simulados ---------- */
-function simNote(s){const c=M().sim;const g=c.gT?s.g/c.gT*10:0,e=c.eT?s.e/c.eT*10:0;const w=(+c.gW||0)+(+c.eW||0);return w?((+c.gW||0)*g+(+c.eW||0)*e)/w:0}
+/* ---------- Blocos da prova (1 ou mais), mínimo por bloco, discursiva ---------- */
+const fp=v=>String(Math.round((+v||0)*100)/100).replace('.',',');
+function migSim(c){const B=[{id:'G',n:c.gN||'Gerais',t:+c.gT||0,w:c.gW!=null&&c.gW!==''?+c.gW:1,min:null}];if((+c.eT||0)>0)B.push({id:'E',n:c.eN||'Específicos',t:+c.eT||0,w:c.eW!=null&&c.eW!==''?+c.eW:1,min:null});c.blocks=B}
+function fixSim(c){if(!Array.isArray(c.blocks)||!c.blocks.length)migSim(c);c.blocks=c.blocks.filter(isObj);if(!c.blocks.length)migSim(c);const seen=new Set();c.blocks.forEach((b,i)=>{if(!b.id||seen.has(b.id))b.id='B'+(i+1)+'_'+Math.random().toString(36).slice(2,5);seen.add(b.id);b.n=String(b.n||'Bloco '+(i+1));b.t=Math.max(0,+b.t||0);b.w=b.w===''||b.w==null?1:Math.max(0,+b.w||0);if(b.min===''||b.min==null||isNaN(+b.min))b.min=null;else b.min=+b.min});if(c.min===''||(c.min!=null&&isNaN(+c.min)))c.min=null}
+function syncLegacy(c){const g=c.blocks.find(b=>b.id==='G'),e=c.blocks.find(b=>b.id==='E');if(g){c.gN=g.n;c.gT=g.t;c.gW=g.w}if(e){c.eN=e.n;c.eT=e.t;c.eW=e.w}else c.eT=0}
+function simBlocks(c){c=c||M().sim;if(!Array.isArray(c.blocks)||!c.blocks.length)fixSim(c);return c.blocks}
+const blkFor=id=>{const B=simBlocks();return B.find(b=>b.id===id)||B[0]};
+const blkName=id=>{const b=simBlocks().find(x=>x.id===id);return b?b.n:(BLOCKS[id]||'Outro')};
+const simW=()=>simBlocks().reduce((a,b)=>a+(+b.w||0),0)||1;
+const totMin=c=>{c=c||M().sim;return c.min==null||c.min===''?null:+c.min};
+const bHits=(s,id)=>id==='G'?(+s.g||0):id==='E'?(+s.e||0):(+((s.x||{})[id])||0);
+const discMax=()=>M().disc.items.reduce((a,x)=>a+(+x.p||0),0);
+const discMin=()=>{const m=M().disc.min;return m==null||m===''?null:+m};
+function simNote(s){let num=0,den=0;simBlocks().forEach(b=>{const w=+b.w||0;den+=w;if(+b.t>0)num+=w*bHits(s,b.id)/b.t*10});return den?num/den:0}
+function simStat(s){const rows=simBlocks().map(b=>{const h=bHits(s,b.id),w=+b.w||0,pts=h*w,max=(+b.t||0)*w,mn=b.min==null?null:+b.min;return {b,h,pts,max,mn,ok:mn==null||pts>=mn}});const n=simNote(s),tm=totMin();const elim=rows.filter(r=>!r.ok);return {rows,n,elim,tm,tOk:tm==null||n>=tm,ok:!elim.length&&(tm==null||n>=tm),hasCut:rows.some(r=>r.mn!=null)||tm!=null}}
+function simVerdict(st){if(st.elim.length)return `<span class="st r">✕ Eliminado em ${st.elim.map(r=>esc(r.b.n)).join(' e ')}</span>`;if(st.tm!=null&&!st.tOk)return `<span class="st r">▼ Abaixo do mínimo total (${fp(st.tm)})</span>`;return st.hasCut?'<span class="st g">✓ Passou nos cortes</span>':'<span class="st">sem corte definido</span>'}
+function simVerdictTxt(st){if(st.elim.length)return 'Eliminado em '+st.elim.map(r=>r.b.n).join(' e ');if(st.tm!=null&&!st.tOk)return 'Abaixo do mínimo total ('+fp(st.tm)+')';return st.hasCut?'Passou nos cortes':'Sem corte definido'}
+function smSums(){const t={},q={};document.querySelectorAll('#smTbl [data-sc]').forEach(x=>{t[x.dataset.blk]=(t[x.dataset.blk]||0)+(+x.value||0)});document.querySelectorAll('#smTbl [data-sq]').forEach(x=>{const sb=subjects()[+x.dataset.sq];if(!sb)return;const id=blkFor(sb.b).id;q[id]=(q[id]||0)+(+x.value||0)});document.querySelectorAll('#smTbl .smsum').forEach(el=>{const id=el.dataset.b,bb=simBlocks().find(y=>y.id===id);el.textContent=' · acertos '+(t[id]||0)+' · questões lançadas '+(q[id]||0)+(bb&&(q[id]||0)!==bb.t?' (o bloco tem '+bb.t+')':'')})}
 function vSims(){
-  const c=M().sim,sims=sortByDate(M().sims.slice());
+  const c=M().sim,B=simBlocks(c),sims=sortByDate(M().sims.slice()),tm=totMin(c),hd=M().disc.items.length,dMax=discMax(),dMin=discMin(),W=simW();
   for(const k in CH)delete CH[k];const pts=sims.map(s=>({x:br(s.d),y:Math.round(simNote(s)*100)/100,tip:`${esc(s.n||'Simulado')} · ${brFull(s.d)} · nota ${simNote(s).toFixed(2)}`}));
-  const last=sims[sims.length-1];
+  const last=sims[sims.length-1],sl=last?simStat(last):null;
+  const mode=UI.smMode==='m'?'m':'b';
+  const cuts=B.filter(b=>b.min!=null).map(b=>`${esc(b.n)}: mínimo ${fp(b.min)} de ${fp(b.t*b.w)} pontos`);
+  const subjBy=id=>subjects().filter(sb=>sb.q>0&&blkFor(sb.b).id===id);
+  const blkIn=B.map(b=>`<label class="fld"><span>Acertos · ${esc(b.n)} (de ${b.t})</span><input type="number" min="0" max="${b.t}" id="smB_${esc(b.id)}" style="width:170px"></label>`).join('');
+  const matIn=`<div style="flex:1 1 100%"><table id="smTbl"><thead><tr><th>Matéria</th><th class="num">Questões</th><th class="num">Acertos</th></tr></thead><tbody>${B.map(b=>{const L=subjBy(b.id);if(!L.length)return `<tr class="tot"><td colspan="3"><b>${esc(b.n)}</b> · nenhuma matéria deste bloco tem "Questões na prova" na aba <a href="#edital">Edital e matérias</a></td></tr>`;const qs=L.reduce((a,x)=>a+x.q,0);return `<tr class="tot"><td colspan="3"><b>${esc(b.n)}</b> · ${b.t} questões<span class="note smsum" data-b="${esc(b.id)}"> · acertos 0 · questões lançadas ${qs}${qs!==b.t?' (o bloco tem '+b.t+')':''}</span></td></tr>`+L.map(sb=>{const i=subjects().indexOf(sb);return `<tr><td>${subjTag(sb.n)}</td><td class="num"><input type="number" min="0" value="${sb.q}" data-sq="${i}" style="width:80px"></td><td class="num"><input type="number" min="0" data-sc="${i}" data-blk="${esc(b.id)}" style="width:80px"></td></tr>`}).join('')}).join('')}</tbody></table></div>`;
+  const dCell=s=>s.dp!=null?`<span class="st ${dMin==null?'':s.dp>=dMin?'g':'r'}">${fp(s.dp)}${dMax?' / '+fp(dMax):''}${dMin!=null&&s.dp<dMin?' · eliminado':''}</span>`:(s.r!=null&&s.r!==''?s.r:'—');
+  const blkCell=r=>`<span class="${r.ok?'':'st r'}">${fp(r.pts)}${r.mn!=null?' / '+fp(r.mn):''}</span> <span class="note">(${r.h}/${r.b.t})</span>`;
   return `<h1>Simulados</h1>
-  <p class="note">Nota no formato do edital: (${esc(c.gN)} × ${c.gW} + ${esc(c.eN)} × ${c.eW}) ÷ ${(+c.gW)+(+c.eW)}, cada bloco de 0 a 10. Mínimo para passar: ${c.min}. Ajuste os blocos e pesos em <a href="#edital">Edital e matérias</a>.</p>
+  <p class="note">Nota no formato do edital: (${B.map(b=>`${esc(b.n)} × ${b.w}`).join(' + ')}) ÷ ${W}, cada bloco de 0 a 10. ${cuts.length?'Eliminação por bloco (pontos = acertos × peso): '+cuts.join('; ')+'. ':''}${tm!=null?'Mínimo no total: '+fp(tm)+'. ':'Sem corte no total. '}Ajuste blocos, pesos e mínimos em <a href="#edital">Edital e matérias</a>.</p>
   <div class="row" style="align-items:flex-end">
     <input type="date" id="smD" value="${today()}">
     <input type="text" id="smN" placeholder="Nome / fonte" class="grow">
-    <label class="fld"><span>Acertos · ${esc(c.gN)} (de ${c.gT})</span><input type="number" min="0" max="${c.gT}" id="smG" style="width:170px"></label>
-    ${c.eT?`<label class="fld"><span>Acertos · ${esc(c.eN)} (de ${c.eT})</span><input type="number" min="0" max="${c.eT}" id="smE" style="width:170px"></label>`:''}
-    <label class="fld"><span>Redação (0–10, opcional)</span><input type="number" min="0" max="10" step="0.1" id="smR" style="width:150px"></label>
+    <label class="fld"><span>Lançar por</span><select data-act="smmode"><option value="b" ${mode==='b'?'selected':''}>Bloco</option><option value="m" ${mode==='m'?'selected':''}>Matéria</option></select></label>
+    ${mode==='b'?blkIn:''}
+    ${hd?`<label class="fld"><span>Discursiva (pontos, de ${fp(dMax)})</span><input type="number" min="0" max="${dMax}" step="0.5" id="smDp" style="width:170px"></label>`:`<label class="fld"><span>Redação (0–10, opcional)</span><input type="number" min="0" max="10" step="0.1" id="smR" style="width:150px"></label>`}
     <button class="btn" data-act="simadd">Registrar simulado</button>
+    ${mode==='m'?matIn:''}
   </div>
   ${sims.length?`<div class="stats3" style="margin-top:18px">
-    <div class="scard" style="background:var(--pink)"><div class="lbl">Último simulado</div><div class="big">${simNote(last).toFixed(2)}</div><span class="chip">${simNote(last)>=c.min?'acima':'abaixo'} do mínimo (${c.min})</span></div>
+    <div class="scard" style="background:var(--pink)"><div class="lbl">Último simulado</div><div class="big">${simNote(last).toFixed(2)}</div><span class="chip">${sl.elim.length?'eliminado em '+esc(sl.elim.map(r=>r.b.n).join(' e ')):tm!=null?(sl.tOk?'acima':'abaixo')+' do mínimo ('+fp(tm)+')':sl.hasCut?'passou nos cortes':'sem corte no total'}</span></div>
     <div class="scard" style="background:var(--blue)"><div class="lbl">Melhor nota</div><div class="big">${Math.max(...sims.map(simNote)).toFixed(2)}</div><span class="chip">${sims.length} simulados</span></div>
     <div class="scard" style="background:var(--yellow)"><div class="lbl">Média dos últimos 3</div><div class="big">${(sims.slice(-3).reduce((a,s)=>a+simNote(s),0)/Math.min(3,sims.length)).toFixed(2)}</div><span class="chip">evolução abaixo</span></div>
   </div>
-  <div class="chart" style="margin-top:14px"><div class="t">Nota objetiva ao longo do tempo</div><div class="s">Linha tracejada = nota mínima (${c.min})</div>${chartBox('line',pts,{min:0,max:10,ref:+c.min,fmt:v=>v.toFixed(1)},240)}</div>
+  <p class="note" style="margin-top:10px">Último simulado por bloco: ${sl.rows.map(r=>`<b>${esc(r.b.n)}</b> ${blkCell(r)}${r.mn!=null?(r.ok?' ✓':' ✗'):''}`).join(' · ')}</p>
+  <div class="chart" style="margin-top:14px"><div class="t">Nota objetiva ao longo do tempo</div><div class="s">${tm!=null?'Linha tracejada = nota mínima no total ('+fp(tm)+')':'Sem corte no total: o corte é por bloco, veja o histórico abaixo'}</div>${chartBox('line',pts,{min:0,max:10,ref:tm,fmt:v=>v.toFixed(1)},240)}</div>
   <h2>Histórico</h2>
-  <table><thead><tr><th>Data</th><th>Simulado</th><th class="num">${esc(c.gN)}</th>${c.eT?`<th class="num">${esc(c.eN)}</th>`:''}<th class="num">Nota objetiva</th><th class="num hidem">Redação</th><th></th></tr></thead><tbody>
-  ${sims.slice().reverse().map(s=>{const n=simNote(s);return `<tr><td>${brFull(s.d)}</td><td>${esc(s.n||'—')}</td><td class="num">${s.g}/${c.gT}</td>${c.eT?`<td class="num">${s.e}/${c.eT}</td>`:''}<td class="num"><span class="st ${n>=c.min?'g':'r'}">${n>=c.min?'▲':'▼'} ${n.toFixed(2)}</span></td><td class="num hidem">${s.r!=null&&s.r!==''?s.r:'—'}</td><td><button class="ico ink" data-act="simdel" data-id="${esc(s.id)}">✕</button></td></tr>`}).join('')}
+  <table><thead><tr><th>Data</th><th>Simulado</th>${B.map(b=>`<th class="num">${esc(b.n)}<br><span class="note">pontos / mín.</span></th>`).join('')}<th class="num">Nota objetiva</th><th>Situação</th><th class="num hidem">${hd?'Discursiva':'Redação'}</th><th></th></tr></thead><tbody>
+  ${sims.slice().reverse().map(s=>{const st=simStat(s);const open=UI.smOpen&&UI.smOpen[s.id];return `<tr><td>${brFull(s.d)}</td><td>${s.m?`<button class="ico ink" data-act="smtog" data-id="${esc(s.id)}" title="Ver por matéria" aria-label="Ver por matéria">${open?'▾':'▸'}</button> `:''}${esc(s.n||'—')}</td>${st.rows.map(r=>`<td class="num">${blkCell(r)}</td>`).join('')}<td class="num">${st.n.toFixed(2)}</td><td>${simVerdict(st)}</td><td class="num hidem">${dCell(s)}</td><td><button class="ico ink" data-act="simdel" data-id="${esc(s.id)}">✕</button></td></tr>${open&&s.m?`<tr><td></td><td colspan="${B.length+4}"><div class="note">${Object.entries(s.m).map(([n,v])=>`${esc(n)}: <b>${v.c}/${v.q}</b> (${v.q?Math.round(v.c/v.q*100):0}%)`).join(' · ')}</div></td></tr>`:''}`}).join('')}
   </tbody></table>`:'<div class="empty" style="margin-top:14px">Nenhum simulado registrado ainda.</div>'}`;
 }
 
@@ -2785,9 +2818,9 @@ function dayBars(leg,Y,hl){
 }
 function subjAcc(s){const since=addDays(today(),-56);const LG=allLogs();let ls=LG.filter(l=>l.s===s&&l.q&&l.d>=since);let win='últimas 8 semanas';if(ls.reduce((a,l)=>a+l.q,0)<SMALL){ls=LG.filter(l=>l.s===s&&l.q);win='todo o período'}const o=aggr(ls);return o.q?{p:o.p/100,q:o.q,c:o.c,win}:null}
 function prioRows(){
-  const c=M().sim,W=((+c.gW||0)+(+c.eW||0))||1,t=today();const LG=allLogs();const WK=weakBy();
+  const W=simW(),t=today();const LG=allLogs();const WK=weakBy();
   const rows=subjects().map(sb=>{const a=subjAcc(sb.n);const last=LG.filter(l=>l.s===sb.n).map(l=>l.d).sort().pop();const days=last?diffDays(last,t):null;
-    const bw=sb.b==='E'?(+c.eW||0):(+c.gW||0);const qv=sb.q||0;const miss=P.errs.filter(x=>x.s===sb.n&&x.miss).length;const pend=ET().filter(x=>x.s===sb.n&&x.st!=='fin').length;
+    const bw=+blkFor(sb.b).w||0;const qv=sb.q||0;const miss=P.errs.filter(x=>x.s===sb.n&&x.miss).length;const pend=ET().filter(x=>x.s===sb.n&&x.st!=='fin').length;
     const gap=a?Math.max(0,0.85-a.p):0.5;const wk=WK[sb.n]||{fg:0,fr:0};const score=(qv||1)*bw/W*gap*10*(1+Math.min(days==null?21:days,21)/21)+miss*0.15+(a?0:0.3)+Math.min(6,wk.fg)*0.12+Math.min(6,wk.fr)*0.15;
     const why=[];if(qv)why.push(`${qv} questões na prova (peso ${bw})`);why.push(a?`${Math.round(a.p*100)}% de acertos (${a.c}/${a.q})`:'nenhuma questão registrada');if(days!=null)why.push(days===0?'estudada hoje':days===1?'estudada ontem':days+' dias sem estudar');else why.push('nunca estudada');if(miss)why.push(miss+' erros que se repetiram');if(wk.fg||wk.fr)why.push(weakTxt(wk));if(pend&&sb.mode!=='livre')why.push(pend+' tópicos não finalizados');
     return {sb,score,why}}).sort((x,y)=>y.score-x.score).slice(0,5);
@@ -2803,22 +2836,22 @@ function priorities(){
 function scoreSection(){
   const c=M().sim,subs=subjects();const withQ=subs.filter(x=>x.q>0);
   if(!withQ.length)return `<h2>Nota estimada na prova</h2><p class="note">Para estimar sua nota, informe quantas questões de cada matéria caem na prova, na coluna "Questões na prova" da aba <a href="#edital">Edital e matérias</a>. Nas provas recentes da FCC para TRT: 10 de Português e 5 de cada uma das outras Gerais.</p>`;
-  const W=((+c.gW||0)+(+c.eW||0))||1;
-  const bl={G:{n:c.gN,T:+c.gT||0,w:+c.gW||0,exp:0,qs:0,rows:[]},E:{n:c.eN,T:+c.eT||0,w:+c.eW||0,exp:0,qs:0,rows:[]}};
-  withQ.forEach(sb=>{const k=sb.b==='E'?'E':'G';const a=subjAcc(sb.n);const exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].qs+=sb.q;bl[k].rows.push({sb,a,exp})});
-  const nb=k=>bl[k].T?Math.min(10,bl[k].exp/bl[k].T*10):0;const nota=(bl.G.w*nb('G')+bl.E.w*nb('E'))/W;
+  const B=simBlocks(c),W=simW(),tm=totMin(c);
+  const bl={};B.forEach(b=>{bl[b.id]={n:b.n,T:+b.t||0,w:+b.w||0,mn:b.min==null?null:+b.min,exp:0,qs:0,rows:[]}});
+  withQ.forEach(sb=>{const k=blkFor(sb.b).id;const a=subjAcc(sb.n);const exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].qs+=sb.q;bl[k].rows.push({sb,a,exp})});
+  const nb=k=>bl[k].T?Math.min(10,bl[k].exp/bl[k].T*10):0;const nota=B.reduce((a,b)=>a+bl[b.id].w*nb(b.id),0)/W;
   const fmt=v=>v.toFixed(2).replace('.',',');
-  const block=k=>{const B=bl[k];if(!B.rows.length)return '';return `<tr class="tot"><td colspan="6"><b>${esc(B.n)}</b> · ${B.T} questões · peso ${B.w}</td></tr>${B.rows.map(r=>{const pts=B.T?r.exp/B.T*10*B.w/W:0;return `<tr><td>${subjTag(r.sb.n)}</td><td class="num">${r.sb.q}</td><td>${r.a?pf(r.a.p*100)+' <span class="note">('+r.a.c+'/'+r.a.q+' · '+r.a.win+')</span>':'<span class="st r">sem dados = 0</span>'}${r.a?baseTag(r.a.q):''}</td><td class="num">${fmt(r.exp)}</td><td class="num">${fmt(pts)}</td><td class="num hidem">${fmt(B.T?r.sb.q/B.T*10*B.w/W:0)}</td></tr>`}).join('')}
-    <tr><td><b>Subtotal</b></td><td class="num">${B.qs}${B.qs!==B.T?` <span class="st y" title="Deveria somar ${B.T}">≠ ${B.T}</span>`:''}</td><td></td><td class="num"><b>${fmt(B.exp)}</b></td><td class="num"><b>${fmt(nb(k)*B.w/W)}</b></td><td class="num hidem">${fmt(10*B.w/W)}</td></tr>`};
+  const block=k=>{const X=bl[k];if(!X.rows.length)return '';return `<tr class="tot"><td colspan="6"><b>${esc(X.n)}</b> · ${X.T} questões · peso ${X.w}</td></tr>${X.rows.map(r=>{const pts=X.T?r.exp/X.T*10*X.w/W:0;return `<tr><td>${subjTag(r.sb.n)}</td><td class="num">${r.sb.q}</td><td>${r.a?pf(r.a.p*100)+' <span class="note">('+r.a.c+'/'+r.a.q+' · '+r.a.win+')</span>':'<span class="st r">sem dados = 0</span>'}${r.a?baseTag(r.a.q):''}</td><td class="num">${fmt(r.exp)}</td><td class="num">${fmt(pts)}</td><td class="num hidem">${fmt(X.T?r.sb.q/X.T*10*X.w/W:0)}</td></tr>`}).join('')}
+    <tr><td><b>Subtotal</b></td><td class="num">${X.qs}${X.qs!==X.T?` <span class="st y" title="Deveria somar ${X.T}">≠ ${X.T}</span>`:''}</td><td></td><td class="num"><b>${fmt(X.exp)}</b></td><td class="num"><b>${fmt(nb(k)*X.w/W)}</b></td><td class="num hidem">${fmt(10*X.w/W)}</td></tr>`};
+  const sumExp=B.reduce((a,b)=>a+bl[b.id].exp,0),sumT=B.reduce((a,b)=>a+bl[b.id].T,0);
   return `<h2>Nota estimada na prova</h2>
-  <p class="note">A conta aberta: para cada matéria, <b>questões na prova × seu % de acertos = acertos esperados</b>. A nota de cada bloco é acertos esperados ÷ questões do bloco × 10, e a nota objetiva é (${esc(c.gN)} × ${c.gW} + ${esc(c.eN)} × ${c.eW}) ÷ ${W}. A coluna "pontos" mostra quanto cada matéria contribui na nota final; "máximo" é o que ela daria com 100%.</p>
+  <p class="note">A conta aberta: para cada matéria, <b>questões na prova × seu % de acertos = acertos esperados</b>. A nota de cada bloco é acertos esperados ÷ questões do bloco × 10, e a nota objetiva é (${B.map(b=>`${esc(b.n)} × ${b.w}`).join(' + ')}) ÷ ${W}. A coluna "pontos" mostra quanto cada matéria contribui na nota final; "máximo" é o que ela daria com 100%.</p>
   <div class="stats3">
-    <div class="scard" style="background:var(--pink)"><div class="lbl">${esc(c.gN)}</div><div class="big">${fmt(nb('G'))}</div><div class="calc">${fmt(bl.G.exp)} ÷ ${bl.G.T} × 10</div></div>
-    <div class="scard" style="background:var(--blue)"><div class="lbl">${esc(c.eN)}</div><div class="big">${fmt(nb('E'))}</div><div class="calc">${fmt(bl.E.exp)} ÷ ${bl.E.T} × 10</div></div>
-    <div class="scard" style="background:var(--yellow)"><div class="lbl">Nota objetiva estimada</div><div class="big">${fmt(nota)}</div><div class="calc">(${fmt(nb('G'))} × ${c.gW} + ${fmt(nb('E'))} × ${c.eW}) ÷ ${W} · ${nota>=c.min?'▲ acima':'▼ abaixo'} do mínimo ${c.min}</div></div>
+    ${B.map((b,i)=>{const X=bl[b.id],pe=X.exp*X.w,cut=X.mn==null?'':` · pontos ${fp(pe)} · mínimo ${fp(X.mn)} ${pe>=X.mn?'▲':'▼'}`;return `<div class="scard" style="background:var(--${i%2?'blue':'pink'})"><div class="lbl">${esc(X.n)}</div><div class="big">${fmt(nb(b.id))}</div><div class="calc">${fmt(X.exp)} ÷ ${X.T} × 10${cut}</div></div>`}).join('')}
+    <div class="scard" style="background:var(--yellow)"><div class="lbl">Nota objetiva estimada</div><div class="big">${fmt(nota)}</div><div class="calc">(${B.map(b=>fmt(nb(b.id))+' × '+bl[b.id].w).join(' + ')}) ÷ ${W}${tm==null?'':' · '+(nota>=tm?'▲ acima':'▼ abaixo')+' do mínimo '+fp(tm)}</div></div>
   </div>
-  <table style="margin-top:10px"><thead><tr><th>Matéria</th><th class="num">Questões na prova</th><th>Seu % (base)</th><th class="num">Acertos esperados</th><th class="num">Pontos na nota</th><th class="num hidem">Máximo</th></tr></thead><tbody>${block('G')}${block('E')}
-  <tr class="tot"><td><b>Nota objetiva</b></td><td></td><td></td><td class="num"><b>${fmt(bl.G.exp+bl.E.exp)}</b> de ${bl.G.T+bl.E.T}</td><td class="num"><b>${fmt(nota)}</b></td><td class="num hidem">10,00</td></tr></tbody></table>`;
+  <table style="margin-top:10px"><thead><tr><th>Matéria</th><th class="num">Questões na prova</th><th>Seu % (base)</th><th class="num">Acertos esperados</th><th class="num">Pontos na nota</th><th class="num hidem">Máximo</th></tr></thead><tbody>${B.map(b=>block(b.id)).join('')}
+  <tr class="tot"><td><b>Nota objetiva</b></td><td></td><td></td><td class="num"><b>${fmt(sumExp)}</b> de ${sumT}</td><td class="num"><b>${fmt(nota)}</b></td><td class="num hidem">10,00</td></tr></tbody></table>`;
 }
 function topicMap(){
   const by={};allLogs().forEach(l=>{if(l.tid&&l.q){by[l.tid]=by[l.tid]||{q:0,e:0};by[l.tid].q+=l.q;by[l.tid].e+=l.e||0}});
@@ -2934,7 +2967,7 @@ function rvItems(){
   return out;
 }
 const pauseOn=d=>{d=d||today();return (C.pauses||[]).find(p=>p&&p.a<=d&&d<=p.b)||null};
-function subjW(s){const c=M().sim,sb=subjects().find(x=>x.n===s);if(!sb)return 1;return (sb.q||1)*(sb.b==='E'?(+c.eW||1):(+c.gW||1))}
+function subjW(s){const sb=subjects().find(x=>x.n===s);if(!sb)return 1;return (sb.q||1)*(+blkFor(sb.b).w||1)}
 const lastMiss=it=>{const h=(it.x.rv&&it.x.rv.h)||[];return h.length?h[h.length-1].g===0:!!it.x.miss};
 /* prioridade: errou de novo › maior peso na prova › mais atrasado › mais difícil (menor facilidade) */
 function rvSort(L){const W={};const w=s=>W[s]!=null?W[s]:(W[s]=subjW(s));return L.sort((a,b)=>(lastMiss(b)-lastMiss(a))||(w(b.s)-w(a.s))||(a.x.rv.n<b.x.rv.n?-1:a.x.rv.n>b.x.rv.n?1:0)||((+a.x.rv.ez||2.5)-(+b.x.rv.ez||2.5)))}
@@ -4231,7 +4264,7 @@ function edsData(){
   const chips=[banca?'Banca '+banca:'',exK()==='sem'?'':'Prova '+examLbl(),subs.length+(subs.length>1?' matérias':' matéria'),tot+(tot>1?' tópicos':' tópico')].filter(Boolean);
   return {S,subs,plan,chips,tot,fin,names};
 }
-const edsBlockName=(d,x,i)=>new Set(d.subs.map(y=>y.b)).size>1&&(!i||d.subs[i-1].b!==x.b)?(BLOCKS[x.b]||'Outro'):'';
+const edsBlockName=(d,x,i)=>new Set(d.subs.map(y=>y.b)).size>1&&(!i||d.subs[i-1].b!==x.b)?blkName(x.b):'';
 const edsQ=x=>x.q?x.q+(x.q>1?' questões':' questão')+' na prova':'';
 function edsDoc(d){
   const pr=d.S.p;
@@ -4331,11 +4364,11 @@ function rBySubj(ls){return [...new Set(ls.map(l=>l.s))].map(s=>({s,o:aggr(ls.fi
 const aggRow=x=>[x.s,hm(x.o.min),x.o.n,x.o.q,x.o.c,rPct(x.o.c,x.o.q)];
 const AGGH=['Matéria','Tempo','Sessões','Questões','Certas','Acertos'];
 function noteData(){
-  const c=M().sim,W=((+c.gW||0)+(+c.eW||0))||1;
-  const bl={G:{n:c.gN,T:+c.gT||0,w:+c.gW||0,exp:0,rows:[]},E:{n:c.eN,T:+c.eT||0,w:+c.eW||0,exp:0,rows:[]}};
-  subjects().filter(x=>x.q>0).forEach(sb=>{const k=sb.b==='E'?'E':'G',a=subjAcc(sb.n),exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].rows.push({sb,a,exp})});
+  const c=M().sim,B=simBlocks(c),W=simW();
+  const bl={};B.forEach(b=>{bl[b.id]={n:b.n,T:+b.t||0,w:+b.w||0,exp:0,rows:[]}});
+  subjects().filter(x=>x.q>0).forEach(sb=>{const k=blkFor(sb.b).id,a=subjAcc(sb.n),exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].rows.push({sb,a,exp})});
   const nb=k=>bl[k].T?Math.min(10,bl[k].exp/bl[k].T*10):0;
-  return {c,bl,nb,nota:(bl.G.w*nb('G')+bl.E.w*nb('E'))/W,has:bl.G.rows.length+bl.E.rows.length>0};
+  return {c,B,bl,nb,nota:B.reduce((a,b)=>a+bl[b.id].w*nb(b.id),0)/W,has:B.some(b=>bl[b.id].rows.length)};
 }
 const REP={
   revisoes(){
@@ -4394,9 +4427,9 @@ const REP={
   nota(){
     const N=noteData(),f=v=>v.toFixed(2).replace('.',',');
     const rows=k=>N.bl[k].rows.map(r=>[r.sb.n,N.bl[k].n,r.sb.q,r.a?pf(r.a.p*100)+' ('+r.a.c+'/'+r.a.q+')':'sem dados = 0',f(r.exp)]);
-    return {chips:N.has?['Nota estimada '+f(N.nota),'Mínimo '+N.c.min,N.bl.G.n+' '+f(N.nb('G')),N.bl.E.n+' '+f(N.nb('E'))]:[],
+    return {chips:N.has?['Nota estimada '+f(N.nota)].concat(totMin(N.c)==null?[]:['Mínimo '+fp(totMin(N.c))],N.B.map(b=>N.bl[b.id].n+' '+f(N.nb(b.id)))):[],
       ask:'É a minha nota estimada na prova objetiva, pela taxa de acertos de cada matéria. Diga onde eu ganharia mais pontos com menos esforço.',
-      blocks:[{h:'Conta por matéria',head:['Matéria','Bloco','Questões na prova','Seu % (base)','Acertos esperados'],rows:rows('G').concat(rows('E')),empty:'Informe as questões de cada matéria na aba Edital e matérias.'}]};
+      blocks:[{h:'Conta por matéria',head:['Matéria','Bloco','Questões na prova','Seu % (base)','Acertos esperados'],rows:N.B.flatMap(b=>rows(b.id)),empty:'Informe as questões de cada matéria na aba Edital e matérias.'}]};
   },
   planejamento(){
     const EL=ET(),n=(a,k)=>a.filter(t=>t.st===k).length,open=EL.filter(t=>t.st==='ini'||t.st==='rev');
@@ -4419,10 +4452,10 @@ const REP={
       blocks:[{h:'Semana',head:['Dia','Matéria','O que fazer','Feito'],rows:it.map(x=>[WD[parse(x.d).getDay()]+' '+br(x.d),x.s,x.x||(x.tid?rTopic(x.tid):'–'),x.ok?'sim':'não']),empty:'Nada no cronograma desta semana.'}]};
   },
   simulados(){
-    const c=M().sim,sims=sortByDate(M().sims.slice());
-    return {chips:[sims.length+' simulados','Mínimo '+c.min],
-      ask:'São as notas dos meus simulados. Comente a evolução e o que preciso mudar para chegar à nota que passa.',
-      blocks:[{h:'Simulados',head:['Data','Nome',c.gN+' (de '+c.gT+')',c.eN+' (de '+c.eT+')','Nota'],rows:sims.map(x=>[brFull(x.d),x.n||'Simulado',x.g,x.e,simNote(x).toFixed(2).replace('.',',')]),empty:'Nenhum simulado registrado ainda.'}]};
+    const c=M().sim,B=simBlocks(c),sims=sortByDate(M().sims.slice()),tm=totMin(c);
+    return {chips:[sims.length+' simulados'].concat(tm==null?[]:['Mínimo no total '+fp(tm)],B.filter(b=>b.min!=null).map(b=>'Mínimo '+b.n+' '+fp(b.min)+' pts')),
+      ask:'São as notas dos meus simulados. Comente a evolução e o que preciso mudar para chegar à nota que passa, lembrando que o corte é por bloco quando houver mínimo.',
+      blocks:[{h:'Simulados',head:['Data','Nome'].concat(B.map(b=>b.n+' (acertos de '+b.t+')'),['Nota','Situação']),rows:sims.map(x=>[brFull(x.d),x.n||'Simulado'].concat(B.map(b=>bHits(x,b.id)),[simNote(x).toFixed(2).replace('.',','),simVerdictTxt(simStat(x))])),empty:'Nenhum simulado registrado ainda.'}]};
   },
   erros(){
     const sc=UI.errSc||{},L=errScope(sc),K=cardScope(sc),by={};L.forEach(x=>{const k=x.m||'Sem motivo';by[k]=(by[k]||0)+1});
@@ -4728,30 +4761,55 @@ async function gemPrompt(){
 const RCRIT=[['ta','Recorte temático',2],['tb','Interpretação crítica',2],['tc','Progressão textual',3],['na','Propriedade vocabular',0.8],['nb','Coesão',1.6],['nc','Morfossintaxe',0.6]];
 const redTotal=x=>x.tot!=null&&x.tot!==''?+x.tot:RCRIT.reduce((a,[k])=>a+(+x[k]||0),0);
 function vRedacao(){for(const k in CH)delete CH[k];
-  const reds=sortByDate(M().reds.slice());const min=M().sim.min||6;
-  const pts=reds.map(x=>({x:br(x.d),y:Math.round(redTotal(x)*100)/100,tip:`${esc(x.tema||'Redação')} · ${brFull(x.d)} · ${redTotal(x).toFixed(2)}`}));
+  const D=M().disc,hd=D.items.length,dMax=discMax(),dMin=discMin();
+  const fcc=/fcc/i.test(M().banca||bancaOf(C.active)||'');
+  const reds=sortByDate(M().reds.slice());const min=totMin()!=null?totMin():6;
   const avg=k=>{const v=reds.filter(x=>x[k]!=null&&x[k]!=='');return v.length?v.reduce((a,x)=>a+(+x[k]),0)/v.length:null};
-  return `<h1>Redação</h1>
-  <p class="note">Critérios da FCC no seu edital: tema 7,0 (recorte 2,0 · interpretação dos textos 2,0 · progressão 3,0) e norma-padrão 3,0 (vocabulário 0,8 · coesão 1,6 · morfossintaxe 0,6). Preencha as notas de cada critério ou só a nota total.</p>
+  if(hd){
+    const dr=reds.filter(x=>x.dp!=null);
+    const pts=dr.map(x=>({x:br(x.d),y:Math.round(x.dp*100)/100,tip:`${esc(x.tema||'Discursiva')} · ${brFull(x.d)} · ${fp(x.dp)} pontos`}));
+    const qavg=i=>{const v=dr.filter(x=>Array.isArray(x.dq)&&x.dq[i]!=null);return v.length?v.reduce((a,x)=>a+(+x.dq[i]),0)/v.length:null};
+    return `<h1>Discursiva</h1>
+  <p class="note">Configurada em <a href="#edital">Edital e matérias</a>: ${D.items.map(x=>`${esc(x.n||'Questão')} (${fp(x.p)})`).join(' · ')}. Máximo ${fp(dMax)}${dMin!=null?' · corte '+fp(dMin)+' ('+Math.round(dMin/(dMax||1)*100)+'%)':''}. Registre os pontos de cada questão.</p>
   <div class="row" style="align-items:flex-end">
     <input type="date" id="rdD" value="${today()}"><input type="text" id="rdT" placeholder="Tema" class="grow">
-    ${RCRIT.map(([k,l,mx])=>`<label class="fld"><span>${l} (${String(mx).replace('.',',')})</span><input type="number" min="0" max="${mx}" step="0.1" id="rd_${k}" style="width:110px"></label>`).join('')}
-    <label class="fld"><span>ou nota total (0–10)</span><input type="number" min="0" max="10" step="0.1" id="rdTot" style="width:110px"></label>
-    <label class="fld"><span>Linhas</span><input type="number" min="0" max="40" id="rdL" style="width:80px"></label>
-    <button class="btn" data-act="redadd">Registrar redação</button>
+    ${D.items.map((x,i)=>`<label class="fld"><span>${esc(x.n||'Questão '+(i+1))} (${fp(x.p)})</span><input type="number" min="0" max="${x.p}" step="0.5" id="rq_${i}" style="width:130px"></label>`).join('')}
+    <label class="fld"><span>Linhas</span><input type="number" min="0" max="60" id="rdL" style="width:80px"></label>
+    <button class="btn" data-act="redadd">Registrar</button>
   </div>
-  ${reds.length?`<div class="chart" style="margin-top:16px"><div class="t">Nota da redação ao longo do tempo</div><div class="s">Linha tracejada = mínimo (${min})</div>${chartBox('line',pts,{min:0,max:10,ref:+min,fmt:v=>v.toFixed(0)},220)}</div>
-  <h2>Média por critério</h2>${RCRIT.map(([k,l,mx])=>{const a=avg(k);return `<div class="hbar"><span>${l}</span><div class="bar"><i style="width:${a==null?0:pct(a,mx)}%;background:var(--${a==null?'panel2':({g:'good',y:'warn',r:'bad'})[accClass(pct(a,mx))]})"></i></div><span class="v">${a==null?'–':a.toFixed(2)+' / '+mx}</span></div>`}).join('')}
-  <p class="note">O critério com a barra mais curta é onde a redação perde mais pontos.</p>
-  <h2>Histórico</h2><table><thead><tr><th>Data</th><th>Tema</th><th class="num">Nota</th><th class="num hidem">Linhas</th><th></th></tr></thead><tbody>${reds.slice().reverse().map(x=>`<tr><td>${brFull(x.d)}</td><td>${esc(x.tema||'—')}</td><td class="num"><span class="st ${redTotal(x)>=min?'g':'r'}">${redTotal(x).toFixed(2)}</span></td><td class="num hidem">${x.l||'—'}${x.l&&(x.l<20||x.l>30)?' ⚠️':''}</td><td><button class="ico ink" data-act="reddel" data-id="${esc(x.id)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin-top:14px">Nenhuma redação registrada ainda.</div>'}`;
+  ${dr.length?`<div class="chart" style="margin-top:16px"><div class="t">Pontos da discursiva ao longo do tempo</div><div class="s">${dMin!=null?'Linha tracejada = corte ('+fp(dMin)+')':'Sem corte definido'}</div>${chartBox('line',pts,{min:0,max:dMax,ref:dMin,fmt:v=>v.toFixed(0)},220)}</div>
+  <h2>Média por questão</h2>${D.items.map((x,i)=>{const a=qavg(i);return `<div class="hbar"><span>${esc(x.n||'Questão '+(i+1))}</span><div class="bar"><i style="width:${a==null?0:pct(a,x.p)}%;background:var(--${a==null?'panel2':({g:'good',y:'warn',r:'bad'})[accClass(pct(a,x.p))]})"></i></div><span class="v">${a==null?'–':fp(a)+' / '+fp(x.p)}</span></div>`}).join('')}`:''}
+  ${reds.length?`<h2>Histórico</h2><table><thead><tr><th>Data</th><th>Tema</th><th class="num">Pontos</th><th class="num hidem">Linhas</th><th></th></tr></thead><tbody>${reds.slice().reverse().map(x=>`<tr><td>${brFull(x.d)}</td><td>${esc(x.tema||'—')}</td><td class="num">${x.dp!=null?`<span class="st ${dMin==null?'':x.dp>=dMin?'g':'r'}">${fp(x.dp)} / ${fp(dMax)}${dMin!=null&&x.dp<dMin?' · eliminado':''}</span>`:`${redTotal(x).toFixed(2)} <span class="note">(0–10)</span>`}</td><td class="num hidem">${x.l||'—'}</td><td><button class="ico ink" data-act="reddel" data-id="${esc(x.id)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin-top:14px">Nenhuma discursiva registrada ainda.</div>'}`;
+  }
+  const pts=reds.map(x=>({x:br(x.d),y:Math.round(redTotal(x)*100)/100,tip:`${esc(x.tema||'Redação')} · ${brFull(x.d)} · ${redTotal(x).toFixed(2)}`}));
+  return `<h1>Discursiva</h1>
+  <p class="note">${fcc?'Critérios da FCC no seu edital: tema 7,0 (recorte 2,0 · interpretação dos textos 2,0 · progressão 3,0) e norma-padrão 3,0 (vocabulário 0,8 · coesão 1,6 · morfossintaxe 0,6). Preencha as notas de cada critério ou só a nota total.':'Registre aqui suas redações e discursivas treinadas, com a nota de 0 a 10. Para comparar com o corte do edital, cadastre as questões e os pontos em <a href="#edital">Edital e matérias</a>, na seção Discursiva.'}</p>
+  <div class="row" style="align-items:flex-end">
+    <input type="date" id="rdD" value="${today()}"><input type="text" id="rdT" placeholder="Tema" class="grow">
+    ${fcc?RCRIT.map(([k,l,mx])=>`<label class="fld"><span>${l} (${String(mx).replace('.',',')})</span><input type="number" min="0" max="${mx}" step="0.1" id="rd_${k}" style="width:110px"></label>`).join(''):''}
+    <label class="fld"><span>${fcc?'ou nota total (0–10)':'Nota (0–10)'}</span><input type="number" min="0" max="10" step="0.1" id="rdTot" style="width:110px"></label>
+    <label class="fld"><span>Linhas</span><input type="number" min="0" max="40" id="rdL" style="width:80px"></label>
+    <button class="btn" data-act="redadd">${fcc?'Registrar redação':'Registrar'}</button>
+  </div>
+  ${reds.length?`<div class="chart" style="margin-top:16px"><div class="t">Nota ao longo do tempo</div><div class="s">${totMin()!=null||fcc?'Linha tracejada = mínimo ('+fp(min)+')':'Sem corte definido'}</div>${chartBox('line',pts,{min:0,max:10,ref:(totMin()!=null||fcc)?+min:null,fmt:v=>v.toFixed(0)},220)}</div>
+  ${fcc?`<h2>Média por critério</h2>${RCRIT.map(([k,l,mx])=>{const a=avg(k);return `<div class="hbar"><span>${l}</span><div class="bar"><i style="width:${a==null?0:pct(a,mx)}%;background:var(--${a==null?'panel2':({g:'good',y:'warn',r:'bad'})[accClass(pct(a,mx))]})"></i></div><span class="v">${a==null?'–':a.toFixed(2)+' / '+mx}</span></div>`}).join('')}
+  <p class="note">O critério com a barra mais curta é onde a redação perde mais pontos.</p>`:''}
+  <h2>Histórico</h2><table><thead><tr><th>Data</th><th>Tema</th><th class="num">Nota</th><th class="num hidem">Linhas</th><th></th></tr></thead><tbody>${reds.slice().reverse().map(x=>`<tr><td>${brFull(x.d)}</td><td>${esc(x.tema||'—')}</td><td class="num"><span class="st ${totMin()!=null||fcc?(redTotal(x)>=min?'g':'r'):''}">${redTotal(x).toFixed(2)}</span></td><td class="num hidem">${x.l||'—'}${x.l&&(x.l<20||x.l>30)?' ⚠️':''}</td><td><button class="ico ink" data-act="reddel" data-id="${esc(x.id)}">✕</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin-top:14px">Nenhuma redação registrada ainda.</div>'}`;
 }
 function addRed(){
   const x={id:uid('r'),d:$('#rdD').value||today(),tema:$('#rdT').value.trim()};let any=false;
-  for(const [k,,mx] of RCRIT){const v=$('#rd_'+k).value;if(v!==''){if(+v>mx){toast('Nota acima do máximo do critério.');return}x[k]=+v;any=true}}
-  const tot=$('#rdTot').value;if(tot!==''){x.tot=Math.min(10,+tot);any=true}
-  if(!any){toast('Preencha os critérios ou a nota total.');return}
+  const D=M().disc;
+  if(D.items.length){
+    const dq=[];for(let i=0;i<D.items.length;i++){const e=$('#rq_'+i),v=e?e.value:'';if(v!==''){if(+v>(+D.items[i].p||0)){toast('Pontos acima do máximo de '+(D.items[i].n||'Questão '+(i+1))+'.');return}any=true}dq.push(v===''?null:+v)}
+    if(!any){toast('Preencha os pontos das questões.');return}
+    x.dq=dq;x.dp=dq.reduce((a,v)=>a+(v||0),0);x.tot=discMax()?Math.min(10,x.dp/discMax()*10):0;
+  }else{
+    for(const [k,,mx] of RCRIT){const e=$('#rd_'+k);const v=e?e.value:'';if(v!==''){if(+v>mx){toast('Nota acima do máximo do critério.');return}x[k]=+v;any=true}}
+    const tot=$('#rdTot').value;if(tot!==''){x.tot=Math.min(10,+tot);any=true}
+    if(!any){toast('Preencha a nota.');return}
+  }
   const l=$('#rdL').value;if(l!=='')x.l=+l;
-  M().reds.push(x);save('meta');render();toast('Redação registrada: '+redTotal(x).toFixed(2));
+  M().reds.push(x);save('meta');render();toast(x.dp!=null?'Registrado: '+fp(x.dp)+' de '+fp(discMax())+' pontos.':'Redação registrada: '+redTotal(x).toFixed(2));
 }
 /* ---------- Nota estimada ---------- */
 /* ---------- Unificar matérias (somar uma matéria dentro de outra que já existe) ---------- */
@@ -5348,8 +5406,24 @@ document.addEventListener('click',async e=>{
     case 'logdel': confirmModal('Excluir este registro de estudo?','logdelok',`data-id="${esc(id)}"`);break;
     case 'logdelok': {const ks=[];if(P.logs.some(l=>l.id===id)){P.logs=P.logs.filter(l=>l.id!==id);ks.push('logs')}Object.keys(P.arch).forEach(k=>{if(P.arch[k].some(l=>l.id===id)){P.arch[k]=P.arch[k].filter(l=>l.id!==id);ks.push('arch:'+k)}});save(...ks);closeModal();render();break}
     case 'logmore': UI.logLimit+=60;render();break;
-    case 'simadd': {const c=M().sim;const g=+($('#smG').value||0),ev=c.eT?+($('#smE').value||0):0;if(g>c.gT||ev>c.eT){toast('Acertos acima do total de questões do bloco.');return}if(!$('#smG').value&&!(c.eT&&$('#smE').value)){toast('Informe os acertos.');return}
-      const r=$('#smR').value;M().sims.push({id:uid('s'),d:$('#smD').value||today(),n:$('#smN').value.trim(),g,e:ev,r:r===''?null:+r});save('meta');render();toast('Simulado registrado.');break}
+    case 'simadd': {const B=simBlocks(),mode=UI.smMode==='m'?'m':'b';const sm={id:uid('s'),d:$('#smD').value||today(),n:$('#smN').value.trim()};const hits={};let any=false,warn='';
+      if(mode==='b'){for(const b of B){const e=$('#smB_'+b.id),v=e?e.value:'';if(v!=='')any=true;const h=+v||0;if(h>b.t){toast('Acertos acima do total de questões em '+b.n+'.');return}hits[b.id]=h}}
+      else{const m={},ql={};
+        document.querySelectorAll('#smTbl [data-sq]').forEach(x=>{const sb=subjects()[+x.dataset.sq];if(sb){const id=blkFor(sb.b).id;ql[id]=(ql[id]||0)+(+x.value||0)}});
+        for(const x of document.querySelectorAll('#smTbl [data-sc]')){if(x.value==='')continue;const sb=subjects()[+x.dataset.sc];if(!sb)continue;const qe=document.querySelector('#smTbl [data-sq="'+x.dataset.sc+'"]'),q=+(qe&&qe.value)||0,ch=+x.value||0;if(ch>q){toast('Acertos acima das questões em '+sb.n+'.');return}any=true;m[sb.n]={q,c:ch};hits[x.dataset.blk]=(hits[x.dataset.blk]||0)+ch}
+        for(const b of B){if(hits[b.id]>b.t){toast('Os acertos de '+b.n+' ('+hits[b.id]+') passam do total do bloco ('+b.t+').');return}if(ql[b.id]!=null&&ql[b.id]!==b.t&&!warn)warn='Registrado. Atenção: as questões de '+b.n+' somam '+ql[b.id]+' e o bloco tem '+b.t+'.'}
+        if(Object.keys(m).length)sm.m=m}
+      if(!any){toast('Informe os acertos.');return}
+      B.forEach(b=>{if(b.id==='G')sm.g=hits[b.id]||0;else if(b.id==='E')sm.e=hits[b.id]||0;else(sm.x=sm.x||{})[b.id]=hits[b.id]||0});sm.g=sm.g||0;sm.e=sm.e||0;sm.r=null;
+      const dp=$('#smDp');if(dp){if(dp.value!==''){if(+dp.value>discMax()){toast('Pontos da discursiva acima do máximo ('+fp(discMax())+').');return}sm.dp=+dp.value}}else{const r=$('#smR');if(r&&r.value!=='')sm.r=+r.value}
+      M().sims.push(sm);save('meta');render();toast(warn||'Simulado registrado.');break}
+    case 'smtog': {UI.smOpen=UI.smOpen||{};UI.smOpen[id]=!UI.smOpen[id];render();break}
+    case 'blkadd': {const B=simBlocks();let n=B.length+1,bid='B'+n;while(B.some(b=>b.id===bid))bid='B'+(++n);B.push({id:bid,n:'Bloco '+(B.length+1),t:10,w:1,min:null});syncLegacy(M().sim);save('meta');render();break}
+    case 'blkdel': {const b=simBlocks().find(x=>x.id===id);if(b)confirmModal(`Remover o bloco <b>${esc(b.n)}</b>? As matérias dele passam para o primeiro bloco e os acertos já lançados nele deixam de contar na nota.`,'blkdelok',`data-id="${esc(id)}"`);break}
+    case 'blkdelok': {const c=M().sim,B=simBlocks(c);if(B.length>1){c.blocks=B.filter(x=>x.id!==id);const f=c.blocks[0].id;subjects().forEach(sb=>{if(sb.b===id)sb.b=f});syncLegacy(c);save('meta')}closeModal();render();break}
+    case 'discadd': {const D=M().disc;D.items.push({n:'Questão '+(D.items.length+1),p:10});save('meta');render();break}
+    case 'discdel': {M().disc.items.splice(+el.dataset.i,1);save('meta');render();break}
+    case 'discpreset': {M().disc={items:[{n:'Questão 1',p:40},{n:'Questão 2',p:40}],min:48};save('meta');render();break}
     case 'simdel': confirmModal('Excluir este simulado?','simdelok',`data-id="${esc(id)}"`);break;
     case 'simdelok': M().sims=M().sims.filter(s=>s.id!==id);save('meta');closeModal();render();break;
     case 'swk': UI.swk=addDays(UI.swk||monday(today()),+el.dataset.n);render();break;
@@ -5437,6 +5511,13 @@ document.addEventListener('change',e=>{
     case 'sname': {const s=subjects()[+el.dataset.i];const nv=el.value.trim();if(!nv||nv===s.n)return;if(subjNames().includes(nv)||EXTRAS.some(x=>x.n===nv)){toast('Já existe uma matéria com esse nome.');el.value=s.n;return}
       const old=s.n;s.n=nv;subjRenameOthers(old,nv);P.topics.forEach(t=>{if(t.s===old)t.s=nv});P.errs.concat(allCards()).forEach(x=>{if(x.s===old)x.s=nv});P.sched.forEach(x=>{if(x.s===old)x.s=nv});allLogs().forEach(l=>{if(l.s===old)l.s=nv});(M().cycle||[]).forEach(x=>{if(x.s===old)x.s=nv});((M().phases||{}).list||[]).forEach(p=>(p.items||[]).forEach(x=>{if(x.s===old)x.s=nv}));Object.keys(M().grid).forEach(k=>{M().grid[k]=(M().grid[k]||[]).map(x=>x===old?nv:x)});if(M().dailySubj===old)M().dailySubj=nv;
       save('meta','topics','sched','logs',...Object.keys(P.arch).map(k=>'arch:'+k));render();toast('Matéria renomeada.');break}
+    case 'smmode': UI.smMode=el.value==='m'?'m':'b';render();break;
+    case 'simmin': {const v=el.value.trim();M().sim.min=v===''?null:Math.max(0,Math.min(10,+v||0));save('meta');break}
+    case 'blkcfg': {const b=simBlocks()[+el.dataset.i];if(!b)return;const k=el.dataset.k;
+      if(k==='n')b.n=el.value.trim()||b.n;else if(k==='min'){const v=el.value.trim();b.min=v===''?null:Math.max(0,+v||0)}else b[k]=Math.max(0,+el.value||0);
+      syncLegacy(M().sim);save('meta');const i=el.dataset.i,mx=$('#bmx'+i),pc=$('#bpc'+i),T=b.t*b.w;if(mx)mx.textContent=fp(T);if(pc)pc.textContent=b.min!=null&&T?'= '+Math.round(b.min/T*100)+'%':'';break}
+    case 'disccfg': {const x=M().disc.items[+el.dataset.i];if(!x)return;if(el.dataset.k==='n')x.n=el.value.trim()||x.n;else x.p=Math.max(0,+el.value||0);save('meta');const mx=$('#dmax'),pc=$('#dpc');if(mx)mx.innerHTML='<b>'+fp(discMax())+'</b>';if(pc)pc.textContent=discMin()!=null&&discMax()?'= '+Math.round(discMin()/discMax()*100)+'%':'';break}
+    case 'discmin': {const v=el.value.trim();M().disc.min=v===''?null:Math.max(0,+v||0);save('meta');const pc=$('#dpc');if(pc)pc.textContent=discMin()!=null&&discMax()?'= '+Math.round(discMin()/discMax()*100)+'%':'';break}
     case 'simcfg': {const k=el.dataset.k;M().sim[k]=/N$/.test(k)?(el.value.trim()||M().sim[k]):Math.max(0,+el.value||0);save('meta');break}
     case 'tmode': if(T.run)stepTimer();T.mode=el.value;T.phase='foco';T.pEl=0;saveT();render();break;
     case 'tsubj': T.subj=el.value;T.tid='';T.sched='';delete T.rvMs;delete T.rvS;saveT();render();break;
@@ -5455,6 +5536,7 @@ document.addEventListener('change',e=>{
   }
 });
 document.addEventListener('input',e=>{const tg=e.target;
+  if(tg.closest&&tg.closest('#smTbl'))smSums();
   if(tg.id&&/^(tr|dk)[QA]$/.test(tg.id))trHint(tg.id.slice(0,2));
   if(tg.dataset&&tg.dataset.tpk){const id=tg.dataset.tpk;const h=$('#'+id);if(h&&h.value){h.value='';if(id==='erT'){const r=$('#erRep');if(r)r.innerHTML='';if(UI.erDraft)delete UI.erDraft.erT}}tpkPaint(id)}
   if(tg.dataset&&tg.dataset.impf!=null&&UI.imp){const it=UI.imp.items[+tg.dataset.impf];if(it){const v=tg.value.trim();if(v)it.f[tg.dataset.k]=v;else delete it.f[tg.dataset.k]}}
