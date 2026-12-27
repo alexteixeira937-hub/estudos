@@ -1369,7 +1369,7 @@ table.stk tr.tot{background:none;border-radius:0;padding:12px 0;border-top:1px s
 @media (hover:hover){.nwb:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}}
 .nwsel{position:relative;display:inline-block;width:40px;height:40px;vertical-align:middle;margin-left:4px;border-radius:10px}.nwsel[hidden]{display:none}
 .nwsel::after{content:"";position:absolute;left:14px;top:11px;width:10px;height:10px;border:solid var(--ink-2);border-width:0 2.4px 2.4px 0;transform:rotate(45deg);pointer-events:none}
-.nwsel select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}.nwsel:focus-within{outline:2px solid var(--p1);outline-offset:1px}
+.nwsel select{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer}.nwsel:focus-within{outline:2px solid var(--p1);outline-offset:1px}
 @media (hover:hover){.nwsel:hover{background:var(--p1-soft)}}
 .nwsel.solo{width:auto;height:auto;margin-left:26px}.nwsel.solo::after{display:none}.nwsel.solo select{position:static;opacity:1}
 .nwrv{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;font-size:14.5px;color:var(--ink-2)}.nwrv b{color:var(--ink)}
@@ -1384,6 +1384,7 @@ table.stk tr.tot{background:none;border-radius:0;padding:12px 0;border-top:1px s
 .rgr{flex-wrap:wrap}.rgr .tx{flex:1 1 100%}.rgr .chk,.rgdn{flex:1 1 auto}.rgtot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rgtot .note{grid-column:1/-1}
 .sts{flex-wrap:wrap}.sts .tx{grid-template-columns:minmax(0,1fr);gap:4px}.hdr{grid-template-columns:minmax(0,1fr) auto auto;padding-bottom:10px}.hdr .stt1{grid-column:1/-1;padding-bottom:0}.hdr .rgq{text-align:left}
 .erg.q,.erg.c{grid-template-columns:minmax(0,1fr)}.nwrv{flex-wrap:wrap}.nwrv .btn{width:100%;justify-content:center;min-height:44px}.nwsel{width:44px;height:44px}.sqn{min-height:44px}}
+.nwc{text-decoration:none;color:var(--ink);border-radius:8px}@media (hover:hover){a.nwc:hover span{color:var(--p1);text-decoration:underline;text-underline-offset:3px}}
 </style>
 </head>
 <body>
@@ -1422,7 +1423,7 @@ table.stk tr.tot{background:none;border-radius:0;padding:12px 0;border-top:1px s
 (function(){
 'use strict';
 /* ================= app ================= */
-const APP_VERSION='2026.12.27-1';
+const APP_VERSION='2026.12.27-3';
 const GOOGLE_CLIENT_ID='681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file openid email';
 const DFILE='planner-estudos-dados.json',DFOLDER='Planner de Estudos - backups';
@@ -2413,9 +2414,9 @@ function vInicio(){
   const st0=T.run?'Estudando agora.':busy?'Pausado.':isN?'Próxima do ciclo.':'';
   const inf=(st0?st0+' ':'')+(cr0?(cr0.falta>0?`Faltam <b>${hm(cr0.falta*60)}</b> das ${hm(cr0.h*60)} desta semana.`:'Meta da semana cumprida.'):'');
   const now=(cur||cr)?`<div class="nw"><div class="nwt" style="--c:${cur?dcol(cur):'var(--p1)'}"><span class="nwd"></span>${cr?`${cur?`<button class="nws nwb" data-act="study" data-s="${esc(cur)}" title="Ver o que estudei nesta matéria">${esc(cur)}</button>`:''}<span class="nwsel${cur?'':' solo'}" ${T.run&&cur?'hidden':''}><select data-act="tsubj" aria-label="Trocar de matéria" title="Trocar de matéria" ${T.run?'disabled':''}>${cur?'':'<option value="">Escolha a matéria</option>'}${(sn.includes(cur)||!cur?sn:[cur].concat(sn)).map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select></span>`:`<button class="nws nwb" data-act="study" data-s="${esc(cur)}">${esc(cur)}</button>`}<p>${inf}${cur&&subjLink(cur,'abrir material')?' '+subjLink(cur,'abrir material'):''}</p></div>
-    ${cr?`<div class="nwc${busy?'':' off'}"><b id="qTime">${timerText()}</b><span id="qPhase">${(TMODES[T.mode]||{}).l||''}${(TMODES[T.mode]||{}).f?', '+(T.phase==='foco'?'foco':'pausa'):''}</span></div>
+    ${cr?`<a href="#cronometro" title="Abrir o cronômetro" class="nwc${busy?'':' off'}"><b id="qTime">${timerText()}</b><span id="qPhase">${(TMODES[T.mode]||{}).l||''}${(TMODES[T.mode]||{}).f?', '+(T.phase==='foco'?'foco':'pausa'):''}</span></a>
     ${rvF?`<div class="nwrv"><span>Hoje: <b>${pl1(rvN,'revisão','revisões')}</b> (cerca de ${durTxt(rvMins(RT.today))}) e depois assunto novo.</span><button class="btn sm sec" data-act="deck" data-k="due" data-w="ect">Revisar primeiro</button></div>`:''}
-    <div class="nwa">${busy||!isN||UI.hp?`<button class="btn" data-act="trun">${T.run?'Pausar':play+(busy?'Continuar':'Estudar agora')}</button>`:`<button class="btn" data-act="cystart" data-s="${esc(cur)}">${play}Estudar agora</button>`}${busy?`<button class="btn sec" data-act="qlog" ${T.focus<60000?'disabled':''}>Registrar</button><button class="btn ghost" data-act="tcancel">Cancelar</button>`:''}${pipOk()?`<button class="btn ghost" data-act="pip">${UI.pipLost&&T.run?'Reabrir janela flutuante':'Janela flutuante'}</button>`:''}<a class="btn ghost" href="#cronometro">Abrir cronômetro</a></div>`:''}</div>`:'';
+    <div class="nwa">${busy||!isN||UI.hp?`<button class="btn" data-act="trun">${T.run?'Pausar':play+(busy?'Continuar':'Estudar agora')}</button>`:`<button class="btn" data-act="cystart" data-s="${esc(cur)}">${play}Estudar agora</button>`}${busy?`<button class="btn sec" data-act="qlog">Registrar</button><button class="btn ghost" data-act="tcancel">Cancelar</button>`:''}${pipOk()?`<button class="btn ghost" data-act="pip">${UI.pipLost&&T.run?'Reabrir janela':'Janela flutuante'}</button>`:''}${busy?'':'<a class="btn ghost" href="#cronometro">Abrir cronômetro</a>'}</div>`:''}</div>`:'';
   const SL=seqList(rows).filter(x=>x.r.x.s!==cur),pend=SL.filter(x=>x.cl!=='dn').concat(SL.filter(x=>x.cl==='dn')),nMax=UI.hall?99:5;
   const seq=pend.length?`<div class="hs"><div class="hsh"><h2>Depois</h2><a href="#ciclos" class="lnk">Ver o ciclo</a></div>${pend.slice(0,nMax).map(({r,cl})=>`<div class="sqr ${cl==='dn'?'dn':''}"><span class="dt" style="--c:${dcol(r.x.s)}"></span><button class="sqn" data-act="study" data-s="${esc(r.x.s)}" title="Ver o que estudei em ${esc(r.x.s)}">${esc(r.x.s)}${r.x.rot?' <small>rodízio</small>':''}</button><div class="bar"><i style="background:${dcol(r.x.s)};width:${Math.min(100,pct(r.done,r.h||1))}%"></i></div><span class="hr">${r.falta>0?'faltam '+hm(r.falta*60):'concluída'}</span>${cr?`<button class="sqp" data-act="cystart" data-s="${esc(r.x.s)}" aria-label="Estudar ${esc(r.x.s)} agora">${play}</button>`:''}</div>`).join('')}${pend.length>5?`<button class="lnk hmr" data-act="hall">${UI.hall?'Mostrar menos':'Mostrar mais '+(pend.length-5)}</button>`:''}</div>`:'';
   const sch=modOn('cronograma')&&(items.length||!nxt)?`<div class="hs"><div class="hsh"><h2>Hoje no cronograma</h2><a href="#cronograma" class="lnk">Abrir</a></div>${items.length?`<div class="tlist">${items.map(schedLine).join('')}</div>`:'<div class="empty">Nada marcado para hoje.</div>'}</div>`:'';
@@ -2473,7 +2474,7 @@ function quickTimer(){
     <div style="font-family:var(--fd);font-size:34px;font-weight:600;text-align:center;letter-spacing:1px;font-variant-numeric:tabular-nums" id="qTime">${timerText()}</div>
     ${T.sched&&P.sched.find(x=>x.id===T.sched)?`<div class="note" style="text-align:center;margin:0 0 4px">Item do cronograma: <b>${esc(P.sched.find(x=>x.id===T.sched).x.slice(0,60))}</b></div>`:''}
     <div class="note" style="text-align:center;margin:0 0 10px" id="qPhase">${(TMODES[T.mode]||{}).l||''}${(TMODES[T.mode]||{}).f?' · '+(T.phase==='foco'?'foco':'pausa'):''}</div>
-    <div class="row" style="justify-content:center"><button class="btn" data-act="trun">${T.run?'Pausar':(T.focus||T.pEl?'Continuar':'Iniciar')}</button><button class="btn sec" data-act="qlog" ${T.focus<60000?'disabled':''}>Registrar</button>${T.run||T.focus||T.pEl?'<button class="btn ghost sm round" data-act="tcancel" title="Cancelar a sessão (descarta o tempo)">✕</button>':''}${pipOk()?'<button class="btn ghost sm round" data-act="pip" title="Janela flutuante (fica por cima das outras janelas)">⧉</button>':''}<a href="#cronometro" class="note" style="margin:0">completo</a></div>
+    <div class="row" style="justify-content:center"><button class="btn" data-act="trun">${T.run?'Pausar':(T.focus||T.pEl?'Continuar':'Iniciar')}</button><button class="btn sec" data-act="qlog">Registrar</button>${T.run||T.focus||T.pEl?'<button class="btn ghost sm round" data-act="tcancel" title="Cancelar a sessão (descarta o tempo)">✕</button>':''}${pipOk()?'<button class="btn ghost sm round" data-act="pip" title="Janela flutuante (fica por cima das outras janelas)">⧉</button>':''}<a href="#cronometro" class="note" style="margin:0">completo</a></div>
   </div>`}
 function schedLine(x){
   const t=x.tid&&topicById(x.tid);
@@ -2892,9 +2893,52 @@ function notify(title,body){try{if(document.hasFocus())return;if(window.Notifica
 function askNotify(){try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}}
 function doneModal(x){regModal({mode:'sched',s:x.s,sel:x.tid&&topicById(x.tid)?[{id:x.tid,q:'',e:''}]:[]})}
 let PIP=null;
-const pipOk=()=>'documentPictureInPicture' in window;
+const isMac=/Mac/.test(navigator.platform||'')&&!(navigator.maxTouchPoints>1);
+const pipVid=()=>isMac&&!!document.pictureInPictureEnabled&&!!HTMLCanvasElement.prototype.captureStream;
+const pipOk=()=>'documentPictureInPicture' in window||pipVid();
+/* No Mac a janela é um "vídeo" do cronômetro: esse tipo de janela acompanha todas as Mesas; a outra fica presa na Mesa em que abriu.
+   O relógio dela vem de um worker, porque o navegador desacelera os timers da página escondida. */
+let PV=null,TICK=null;
+function pipTick(){if(TICK)return;try{TICK=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),500)'],{type:'text/javascript'})));TICK.onmessage=()=>{if(!PV&&!(PIP&&!PIP.closed)){TICK.terminate();TICK=null;return}if(T.run)stepTimer();paintPip()}}catch(e){TICK=null}}
+function paintVid(){
+  if(!PV)return;const c=PV.c,x=c.getContext('2d'),dk=isDark(),m=TMODES[T.mode]||{},F='"Plus Jakarta Sans",-apple-system,sans-serif';
+  x.fillStyle=dk?'#161d18':'#e0ddd6';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle=T.run?(T.phase==='pausa'?'#d9a92f':'#3f9d63'):(dk?'#55605a':'#a5a095');x.beginPath();x.arc(58,128,15,0,7);x.fill();
+  let t=timerText();if(t.startsWith('00:'))t=t.slice(3);x.fillStyle=dk?'#eef3ee':'#1f1d1a';x.font='700 '+(t.length>5?118:140)+'px '+F;x.textBaseline='alphabetic';x.fillText(t,96,178);
+  x.fillStyle=dk?'#aab6ad':'#4c4841';x.font='600 38px '+F;let s=(T.run?'':'Pausado · ')+(T.subj||'')+(m.f?' · '+(T.phase==='foco'?'foco':'pausa'):'');while(s.length>4&&x.measureText(s).width>c.width-90)s=s.slice(0,-2)+'…';x.fillText(s,44,258);
+  if('mediaSession' in navigator)try{navigator.mediaSession.playbackState=T.run?'playing':'paused'}catch(e){}
+}
+const vidOn=st=>st.saf?st.v.webkitPresentationMode==='picture-in-picture':document.pictureInPictureElement===st.v;
+const zz=ms=>new Promise(k=>setTimeout(k,ms));
+/* Safari: usa o modo de janela próprio dele. O desenho precisa estar na página, ser refeito antes de abrir, e o suporte só aparece
+   depois do primeiro quadro; com a aba escondida os timers quase param, então um áudio mudo marca o tempo do desenho. */
+function safClock(st){try{const A=window.AudioContext||window.webkitAudioContext,a=new A(),n=a.createScriptProcessor(16384,1,1),g=a.createGain();g.gain.value=0;n.connect(g);g.connect(a.destination);n.onaudioprocess=()=>{if(PV!==st)return;if(T.run)stepTimer();paintVid()};a.resume().catch(()=>{});st.end=()=>{n.onaudioprocess=null;try{n.disconnect();a.close()}catch(e){}}}catch(e){}}
+async function openVid(){
+  if(PV){const st=PV;try{if(st.saf)st.v.webkitSetPresentationMode('inline');else await document.exitPictureInPicture()}catch(e){}return true}
+  const c=document.createElement('canvas');c.width=640;c.height=300;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;
+  [c,v].forEach(e=>{e.setAttribute('aria-hidden','true');e.style.cssText='position:fixed;width:16px;height:9px;opacity:.01;pointer-events:none;right:0;bottom:0;z-index:-1';document.body.appendChild(e)});
+  const st={c,v,saf:!window.chrome&&typeof v.webkitSetPresentationMode==='function',open:false};PV=st;paintVid();paintVid();paintVid();if(st.saf)safClock(st);
+  const off=()=>{if(PV===st)PV=null;if(st.end)st.end();try{v.srcObject.getTracks().forEach(k=>k.stop())}catch(e){}v.remove();c.remove();if('mediaSession' in navigator)['play','pause'].forEach(k=>{try{navigator.mediaSession.setActionHandler(k,null)}catch(e){}})};
+  const closed=()=>{if(PV!==st||!st.open)return;off();if(T.run&&!locked){UI.pipLost=1;if(!editing()&&!$('#modalRoot').innerHTML)render()}};
+  try{
+    const sm=c.captureStream(4);v.controls=true;v.srcObject=sm;v.controls=false;const pl=v.play();
+    if(st.saf){
+      pl.catch(()=>{});v.addEventListener('webkitpresentationmodechanged',()=>{if(vidOn(st))st.open=true;else closed()});
+      for(let i=0;i<20&&!v.webkitSupportsPresentationMode('picture-in-picture');i++){await zz(100);paintVid()}
+      v.webkitSetPresentationMode('picture-in-picture');for(let i=0;i<25&&!vidOn(st);i++){await zz(100);paintVid()}
+      if(!vidOn(st))throw new Error('pip');
+    }else{await pl;paintVid();await v.requestPictureInPicture();v.addEventListener('leavepictureinpicture',closed)}
+    st.open=true;
+    if('mediaSession' in navigator){const go=run=>()=>{if(T.run!==run)toggleTimer();v.play().catch(()=>{});paintVid()};try{navigator.mediaSession.metadata=new MediaMetadata({title:'Cronômetro de estudo'});navigator.mediaSession.setActionHandler('play',go(true));navigator.mediaSession.setActionHandler('pause',go(false))}catch(e){}}
+    /* pausar e continuar pela própria janelinha; fechar a janela também pausa o vídeo, por isso a espera */
+    v.addEventListener('pause',()=>setTimeout(()=>{if(PV===st&&vidOn(st)&&v.paused&&T.run)toggleTimer()},1000));
+    v.addEventListener('play',()=>{if(PV===st&&vidOn(st)&&!T.run)toggleTimer()});
+    paintVid();pipTick();return true;
+  }catch(e){off();return false}
+}
 async function openPip(){
-  if(!pipOk()){toast('Janela flutuante: use o Chrome ou o Edge atualizados no computador.');return}
+  if(pipVid()){UI.pipLost=0;if(await openVid()){render();return}if(!('documentPictureInPicture' in window)){toast('O navegador não abriu a janela flutuante.');return}}
+  if(!pipOk()){toast('Janela flutuante: use o Safari, o Chrome ou o Edge atualizados no computador.');return}
   if(PIP&&!PIP.closed){PIP.focus();return}
   UI.pipLost=0;try{PIP=await documentPictureInPicture.requestWindow({width:270,height:64,preferInitialWindowPlacement:true})}catch(e){try{PIP=await documentPictureInPicture.requestWindow({width:270,height:64})}catch(e2){toast('O navegador não abriu a janela flutuante.');return}}
   const d=PIP.document;const dark=isDark();
@@ -2918,9 +2962,10 @@ async function openPip(){
   d.getElementById('x').onclick=()=>{if(T.focus<60000){resetTimer();return}if(PIP.confirm('Cancelar a sessão e descartar '+hm(T.focus/60000)+' de foco?'))resetTimer()};
   d.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();toggleTimer();paintPip()}});
   PIP.addEventListener('pagehide',()=>{PIP=null;if(T.run&&!locked){UI.pipLost=1;if(!editing()&&!$('#modalRoot').innerHTML)render()}});
-  paintPip();
+  paintPip();pipTick();
 }
 function paintPip(){
+  paintVid();
   if(!PIP||PIP.closed)return;const d=PIP.document;const m=TMODES[T.mode]||{};
   const t=d.getElementById('t'),s=d.getElementById('s'),b=d.getElementById('b'),dot=d.getElementById('dot');if(!t)return;
   let tx=timerText();if(tx.startsWith('00:'))tx=tx.slice(3);t.textContent=tx;
@@ -2933,7 +2978,7 @@ function paintPip(){
 const timerBusy=()=>T.run||T.focus>=1000||T.pEl>=1000;
 function timerSubjs(){const sn=studyNames();if(T.subj&&!sn.includes(T.subj)){if(timerBusy())return [T.subj].concat(sn);T.subj=sn[0]||'';T.tid='';T.sched=''}else if(!T.subj)T.subj=sn[0]||'';return sn}
 function resetTimer(){T.run=false;T.focus=0;T.pEl=0;T.phase='foco';T.sched='';delete T.d0;T.tids=T.tid?[T.tid]:[];delete T.rvMs;delete T.rvS;saveT();render();paintPip()}
-function toggleTimer(){const go=!T.run;if(T.run){stepTimer();T.run=false}else{ensureCtx();if((TMODES[T.mode]||{}).f)askNotify();if(T.focus<1000||!T.d0)T.d0=today();T.run=true;T.last=Date.now()}saveT();render();paintPip();if(go&&T.run)errNudge(T.subj)}
+function toggleTimer(){const go=!T.run;if(T.run){stepTimer();T.run=false}else{ensureCtx();if((TMODES[T.mode]||{}).f)askNotify();if(T.focus<1000||!T.d0)T.d0=today();T.run=true;T.last=Date.now();if(PV&&PV.v.paused)PV.v.play().catch(()=>{})}saveT();render();paintPip();if(go&&T.run)errNudge(T.subj)}
 function errMini(){return `<details style="margin-top:12px" ${UI._em&&(UI._em.emQ||UI._em.emR)?'open':''}><summary style="cursor:pointer;font-size:13px">＋ Anotar uma questão errada no caderno</summary>
   <div class="row" style="margin-top:8px"><input type="text" id="emQ" value="${esc((UI._em||{}).emQ||'')}" placeholder="Questão / fonte" style="flex:1;min-width:140px"><select id="emM">${MOTIVOS.map(m=>`<option>${m}</option>`).join('')}</select></div>
   <div class="row" style="margin-top:6px"><input type="text" id="emR" value="${esc((UI._em||{}).emR||'')}" placeholder="Regra certa (o que você vai revisar)" class="grow"><button class="btn sm" data-act="emadd">Anotar</button></div>
@@ -2975,9 +3020,9 @@ function vTimer(){
     <div class="lbl" id="phaseTxt"></div>
     <div class="flipnum">${flipDigits(timerText(),'','t')}</div>
     <div class="focus">Tempo de foco: <b id="focusTxt">${hm(T.focus/60000)}</b></div>
-    <div class="row" style="justify-content:center"><button class="btn" data-act="trun">${T.run?'Pausar':(T.focus||T.pEl?'Continuar':'Iniciar')}</button><button class="btn sec" data-act="tcancel">✕ Cancelar sessão</button>${pipOk()?`<button class="btn ghost" data-act="pip">⧉ ${UI.pipLost&&T.run?'Reabrir janela flutuante':'Janela flutuante'}</button>`:''}</div>
+    <div class="row" style="justify-content:center"><button class="btn" data-act="trun">${T.run?'Pausar':(T.focus||T.pEl?'Continuar':'Iniciar')}</button><button class="btn sec" data-act="tcancel">✕ Cancelar sessão</button>${pipOk()?`<button class="btn ghost" data-act="pip">⧉ ${UI.pipLost&&T.run?'Reabrir janela':'Janela flutuante'}</button>`:''}</div>
   </div>
-  ${T.focus<60000?`<p class="note" id="tlogWait" style="margin-top:18px;text-align:center">O botão de registrar aparece quando houver pelo menos 1 minuto de foco.</p>`:`${T.rvMs>=60000&&T.rvS===T.subj?`<p class="note" style="margin:18px 0 0;text-align:center">Inclui ${hm(Math.min(T.focus,T.rvMs)/60000)} de revisões, que vão para as estatísticas como Revisão de ${esc(T.subj)}.</p>`:''}<div class="row" id="tlogRow" style="margin-top:20px;justify-content:center"><button class="btn" data-act="tlog">Registrar esta sessão</button></div>
+  ${T.focus<1000?`<p class="note" id="tlogWait" style="margin-top:18px;text-align:center">Inicie o cronômetro para registrar a sessão. Se estudou sem ele, use “Registrar estudo” no topo.</p>`:`${T.rvMs>=60000&&T.rvS===T.subj?`<p class="note" style="margin:18px 0 0;text-align:center">Inclui ${hm(Math.min(T.focus,T.rvMs)/60000)} de revisões, que vão para as estatísticas como Revisão de ${esc(T.subj)}.</p>`:''}<div class="row" id="tlogRow" style="margin-top:20px;justify-content:center"><button class="btn" data-act="tlog">Registrar esta sessão</button></div>
   ${modOn('erros')?errMini():''}`}
   <h2>Sons para estudar</h2>
   <div class="row sounds">
@@ -5493,10 +5538,10 @@ function regModal(o){
   const s=o.s||(T.subj&&sn.includes(T.subj)?T.subj:sn[0]);
   const R=UI.rg=Object.assign({mode:'new',d:today(),min:'',a:'',q:'',e:'',sel:[],find:'',ids:null},o,{s});
   if(R.a)R.aT=1;R.sn=sn;
-  const h={new:'Registrar estudo',timer:'Registrar '+hm(T.focus/60000)+' de '+esc(s),edit:'Editar registro',sched:'Registrar esta sessão?'}[R.mode];
+  const h={new:'Registrar estudo',timer:R.min?'Registrar '+hm(T.focus/60000)+' de '+esc(s):'Registrar estudo de '+esc(s),edit:'Editar registro',sched:'Registrar esta sessão?'}[R.mode];
   const long=R.mode==='edit'&&hmIn(R.min)>=1440;
   modal(`<div id="rgForm"><h3>${h}</h3>
-  ${R.rvm?`<p class="note">Inclui ${hm(R.rvm)} de revisões, registradas como Revisão de ${esc(s)}.</p>`:''}${R.mode==='timer'&&R.d!==today()?`<p class="note">A sessão começou em ${br(R.d)} e conta para esse dia.</p>`:''}
+  ${R.rvm?`<p class="note">Inclui ${hm(R.rvm)} de revisões, registradas como Revisão de ${esc(s)}.</p>`:''}${R.mode==='timer'&&!R.min?'<p class="note">O cronômetro tem menos de 1 minuto. Se estudou mais, escreva o tempo abaixo.</p>':''}${R.mode==='timer'&&R.d!==today()?`<p class="note">A sessão começou em ${br(R.d)} e conta para esse dia.</p>`:''}
   <div class="rgg"><label class="fld"><span>Matéria</span><select id="rgS">${sn.map(x=>`<option ${x===s?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
   <label class="fld"><span>Data</span><input type="date" id="rgD" value="${R.d}" max="${today()}"></label>
   <label class="fld"><span>Tempo (h:min)</span><input type="${long?'text':'time'}" id="rgM" value="${R.min}"></label>
@@ -5616,7 +5661,7 @@ function regEdit(id){
 /* abre o registro do cronômetro com os tópicos escolhidos durante a sessão já marcados */
 function regTimer(next){
   stepTimer();const min=Math.round(T.focus/60000),ids=[...new Set((T.tids||[]).concat(T.tid||[]))].filter(id=>{const t=topicById(id);return t&&t.s===T.subj});
-  regModal({mode:'timer',s:T.subj,d:T.d0&&T.d0<=today()?T.d0:today(),min:minTxt(min),sel:ids.map(id=>({id,q:'',e:''})),rvm:T.rvS===T.subj&&T.rvMs>=60000?Math.min(min,Math.round(T.rvMs/60000)):0,next:next||null});
+  regModal({mode:'timer',s:T.subj,d:T.d0&&T.d0<=today()?T.d0:today(),min:min?minTxt(min):'',sel:ids.map(id=>({id,q:'',e:''})),rvm:T.rvS===T.subj&&T.rvMs>=60000?Math.min(min,Math.round(T.rvMs/60000)):0,next:next||null});
 }
 /* ---- trocar de matéria: o tempo já contado nunca passa sozinho para a outra ---- */
 function timerGo(n){
@@ -6311,7 +6356,7 @@ document.addEventListener('keydown',e=>{
   if($('#modalRoot').innerHTML||!P||locked||!modOn('cronometro'))return;
   e.preventDefault();const was=T.run;toggleTimer();toast(was?'Pausado · '+hm(T.focus/60000)+' de foco':'Cronômetro rodando · '+T.subj);
 });
-setInterval(()=>{if(locked)return;tickClock();if(PIP&&T.run)paintPip();{const ttl=T.run?('▶ '+timerText().replace(/^00:/,'')+' · '+T.subj):(T.focus>=60000?'⏸ '+hm(T.focus/60000)+' · '+T.subj:'estudos · planner');if(document.title!==ttl)document.title=ttl;const fv=T.run?'#7BD88F':'#F28BB8';if(window._fv!==fv){window._fv=fv;const l=document.getElementById('favi');if(l)l.href=faviSvg(fv)}}if(T.run){stepTimer();paintTimer();if(T.focus>=60000&&$('#tlogWait')&&!editing()&&!$('#modalRoot').innerHTML)render();if(!tabbar._r){tabbar._r=1;tabbar()}const qt=$('#qTime');if(qt){qt.textContent=timerText();const qp=$('#qPhase');if(qp)qp.textContent=((TMODES[T.mode]||{}).l||'')+((TMODES[T.mode]||{}).f?' · '+(T.phase==='foco'?'foco':'pausa'):'');const qb=document.querySelector('[data-act=qlog]');if(qb)qb.disabled=T.focus<60000}if(Date.now()-(saveT._t||0)>5000){saveT();saveT._t=Date.now()}}},250);
+setInterval(()=>{if(locked)return;tickClock();if(PIP&&T.run)paintPip();{const ttl=T.run?('▶ '+timerText().replace(/^00:/,'')+' · '+T.subj):(T.focus>=60000?'⏸ '+hm(T.focus/60000)+' · '+T.subj:'estudos · planner');if(document.title!==ttl)document.title=ttl;const fv=T.run?'#7BD88F':'#F28BB8';if(window._fv!==fv){window._fv=fv;const l=document.getElementById('favi');if(l)l.href=faviSvg(fv)}}if(T.run){stepTimer();paintTimer();if(T.focus>=1000&&$('#tlogWait')&&!editing()&&!$('#modalRoot').innerHTML)render();if(!tabbar._r){tabbar._r=1;tabbar()}const qt=$('#qTime');if(qt){qt.textContent=timerText();const qp=$('#qPhase');if(qp)qp.textContent=((TMODES[T.mode]||{}).l||'')+((TMODES[T.mode]||{}).f?' · '+(T.phase==='foco'?'foco':'pausa'):'');}if(Date.now()-(saveT._t||0)>5000){saveT();saveT._t=Date.now()}}},250);
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();if(!locked&&P){pauseReturn();chrome();if(!editing())render()}}},60000);
 window.addEventListener('beforeunload',()=>{if(T.run)saveT()});
 window.addEventListener('pagehide',()=>{if(T.run)saveT();if(DATA)persist()});
