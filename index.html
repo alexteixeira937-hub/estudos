@@ -1005,6 +1005,20 @@ svg .fc-e{fill:var(--fc-e)}svg .fc-t{fill:var(--fc-t)}svg .fc-c{fill:var(--fc-c)
 .edrow .tx{min-width:0;line-height:1.35}
 .edrow .stp{background:var(--surface-2)}
 .psec .edtop{background:var(--surface-2);border-color:transparent}
+.edrow.edoff{grid-template-columns:minmax(30px,auto) minmax(0,1fr) auto;align-items:start;width:100%}
+.edrow.edoff .stp{display:inline-block;white-space:nowrap}
+.edrow.edpar{cursor:default;font-weight:600}.edrow.edpar:hover{background:none}
+.edgrp{font-size:12px;font-weight:600;color:var(--muted);padding:12px 6px 6px;border-top:1px solid var(--line)}
+.edchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.edchip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.edchip.sh{color:var(--ink-2);background:var(--p1-soft)}.edchip.ask{background:var(--warn-soft);color:var(--warn)}
+.edln{display:flex;align-items:center;gap:4px}.edln .edrow{flex:1 1 auto;min-width:0}.edrow small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.edmod{padding:0;margin-bottom:12px}
+h3.edtit{font-size:15px;line-height:1.45;font-weight:600}
+.edask{margin:0 0 12px}.edask .tx{flex:1 1 100%}.edask .acts{display:flex;flex-wrap:wrap;gap:8px}
+.edcita{margin:0 0 10px}
+.edpre{margin:0 0 16px}.edpre .tx{flex:1 1 220px}
+@media (max-width:700px){.edrow.edoff{grid-template-columns:minmax(26px,auto) minmax(0,1fr)}.edrow.edoff .stp{display:inline-block;grid-column:2;justify-self:start}}
 /* ---------- Parte C: concursos ---------- */
 .ncrow{grid-template-columns:20px minmax(0,1fr) 18px minmax(0,1fr) minmax(150px,210px)}
 .ncrow input[type=checkbox]{width:17px;height:17px}
@@ -1423,7 +1437,7 @@ table.stk tr.tot{background:none;border-radius:0;padding:12px 0;border-top:1px s
 (function(){
 'use strict';
 /* ================= app ================= */
-const APP_VERSION='2026.12.27-3';
+const APP_VERSION='2026.12.28-3';
 const GOOGLE_CLIENT_ID='681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file openid email';
 const DFILE='planner-estudos-dados.json',DFOLDER='Planner de Estudos - backups';
@@ -1925,7 +1939,7 @@ function splitTopics(base,loc,rem){
   const tr=x=>{if(x&&x.tid!=null&&ren[x.tid])x.tid=ren[x.tid]},K2=loc.bank;
   K2.topics.forEach(t=>{if(t&&ren[t.id])t.id=ren[t.id]});
   ['errs','cards','logs'].forEach(k=>(K2[k]||[]).forEach(tr));Object.values(K2.arch||{}).forEach(a=>(a||[]).forEach(tr));(K2.errf||[]).forEach(f=>(f&&f.it||[]).forEach(tr));
-  Object.values(loc.plans||{}).forEach(pl=>{(pl.sched||[]).forEach(tr);if(pl.cov)Object.keys(ren).forEach(a=>{if(pl.cov[a]){delete pl.cov[a];pl.cov[ren[a]]=1}})});
+  Object.values(loc.plans||{}).forEach(pl=>{edRemap(pl,ren);(pl.sched||[]).forEach(tr);if(pl.cov)Object.keys(ren).forEach(a=>{if(pl.cov[a]){delete pl.cov[a];pl.cov[ren[a]]=1}})});
   return ren;
 }
 function applyDoc(d){
@@ -2082,6 +2096,20 @@ setInterval(()=>{if(document.visibilityState==='visible'&&syncReady()&&!SY.busy)
 const M=()=>P.meta;
 const subjects=()=>M().subjects;
 const subjNames=()=>subjects().map(s=>s.n);
+/* questões divididas: a matéria com qj usa o total da matéria principal; nas contas o total é repartido, sem somar em dobro */
+const qLead=(s,L)=>(s.qj&&(L||subjects()).find(x=>x.n===s.qj&&!x.qj))||s;
+const qMates=(s,L)=>{L=L||subjects();const h=qLead(s,L);return L.filter(x=>x===h||x.qj===h.n)};
+const qTot=(s,L)=>+qLead(s,L).q||0;
+const qEff=(s,L)=>qTot(s,L)/qMates(s,L).length;
+const qTxt=(s,L)=>{const t=qTot(s,L),w=qMates(s,L).filter(x=>x!==s).map(x=>x.n);return t?t+(w.length?' com '+w.join(' e '):''):''};
+/* uma linha por total de questões: matérias que dividem entram juntas, com os acertos somados */
+function qRows(){
+  const L=subjects();return L.filter(x=>qLead(x,L)===x&&x.q>0).map(h=>{const M=qMates(h,L),A=M.map(x=>subjAcc(x.n)).filter(Boolean);let a=A[0]||null;
+    if(A.length>1){const q=A.reduce((s,x)=>s+x.q,0),c=A.reduce((s,x)=>s+x.c,0);a={p:c/q,q,c,win:A[0].win}}
+    return {sb:{n:M.map(x=>x.n).join(' + '),names:M.map(x=>x.n),q:h.q,b:h.b},h,a}});
+}
+/* a matéria principal saiu ou foi somada: quem dividia com ela continua dividindo */
+function qDrop(L,s){const F=L.filter(x=>x!==s&&x.qj===s.n);if(!F.length)return;const [h,...r]=F;delete h.qj;if(s.q!=null)h.q=s.q;r.forEach(x=>x.qj=h.n)}
 const studyNames=()=>subjNames().concat(['Redação','Revisão','Simulado']);
 const color=n=>{let s=(P&&subjects().find(x=>x.n===n))||EXTRAS.find(x=>x.n===n);if(!s&&DATA)for(const pl of Object.values(DATA.plans)){s=((pl&&pl.meta&&pl.meta.subjects)||[]).find(x=>x.n===n);if(s)break}return s?s.c:'#E2DED6'};
 const subjTag=s=>`<span class="tag sj" style="--c:${dcol(s)}">${esc(s)}</span>`;
@@ -2497,7 +2525,8 @@ function matCard(s,i,c,o){
     <div class="mgrid">
       <label>Bloco<select data-act="sblock" data-i="${i}">${simBlocks().map(b=>[b.id,b.n]).concat([['O','Outro']]).map(([k,l])=>`<option value="${k}" ${s.b===k?'selected':''}>${esc(l)}</option>`).join('')}</select></label>
       <label>Modo<select data-act="smode" data-i="${i}" title="Por tópicos: segue a lista de tópicos. Livre: estuda por tempo e questões"><option value="top" ${!livre?'selected':''}>Por tópicos</option><option value="livre" ${livre?'selected':''}>Livre</option></select></label>
-      <label>Questões na prova<input type="number" min="0" inputmode="numeric" value="${s.q==null?'':s.q}" placeholder="?" data-act="sq" data-i="${i}"></label>
+      <label>Questões na prova<input type="number" min="0" inputmode="numeric" value="${qLead(s).q==null?'':qLead(s).q}" placeholder="?" data-act="sq" data-i="${i}"></label>
+      ${subjects().length>1?`<label>Questões junto com<select data-act="sqj" data-i="${i}" title="Matérias que dividem o mesmo número de questões: ele conta uma vez só"><option value="">Só desta matéria</option>${subjects().filter(x=>x!==s&&!x.qj).map(x=>`<option value="${esc(x.n)}" ${s.qj===x.n?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:''}
       ${livre?`<label>Meta de questões/semana<input type="number" min="0" inputmode="numeric" value="${s.qw||''}" placeholder="opcional" data-act="sqw" data-i="${i}"></label>`:''}
     </div>
     <details class="mmore" data-mi="${i}" ${extra?'open':''}><summary>Mais opções</summary>
@@ -2512,12 +2541,14 @@ function vEdital(){
   const cnt={};ET().forEach(t=>{cnt[t.s]=cnt[t.s]||{n:0,f:0};cnt[t.s].n++;if(t.st==='fin')cnt[t.s].f++});
   const ers={};if(modOn('erros'))P.errs.forEach(x=>{const o=ers[x.s]=ers[x.s]||{n:0,miss:0,tops:{}};o.n++;if(x.miss)o.miss++;if(x.tid)o.tops[x.tid]=(o.tops[x.tid]||0)+1});
   return `<h1>Edital e matérias</h1>
+  ${edCard()}
   <p class="note">Tudo aqui é seu para mudar: renomeie, troque a cor, adicione ou tire matérias. Para outro concurso, crie um novo edital no seletor do topo; cada edital tem matérias, cronograma e simulados próprios; os tópicos, as revisões, os erros, as fichas e as sessões de estudo são compartilhados entre eles.</p>
   <div class="row edid">
     <label class="fld grow"><span>Nome do ${multiC()?'concurso':'edital'}</span><input type="text" value="${esc((C.plans.find(p=>p.id===C.active)||{}).name||'')}" data-act="planname"></label>
     <label class="fld ebk"><span>Banca</span><input type="text" value="${esc(m.banca||'')}" placeholder="${esc(bancaOf(C.active)||'ex.: FGV')}" data-act="banca" list="bancaList"></label><datalist id="bancaList">${['FGV','FCC','Cebraspe','Vunesp','Cesgranrio','IBFC','Idecan','Quadrix','AOCP'].map(b=>`<option value="${b}">`).join('')}</datalist>
   </div>
   ${(()=>{const pp=C.plans.find(p=>p.id===C.active);if(!pp)return '';const sy=planSym(pp);return `<div class="row edid"><span class="symb sy-${sy.cls}" style="width:40px;height:40px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${SYMS[sy.k].d}"/></svg></span><label class="fld"><span>Símbolo</span><select data-act="plansym" aria-label="Símbolo do edital"><option value="">Automático (${SYMS[sy.auto.k].n})</option>${Object.entries(SYMS).map(([k,v])=>`<option value="${k}" ${pp.sym===k?'selected':''}>${v.n}</option>`).join('')}</select></label><label class="fld"><span>Nível</span><select data-act="planlv" aria-label="Nível do órgão"><option value="">Automático${sy.auto.lv?' ('+SYM_LV[sy.auto.lv]+')':''}</option>${Object.entries(SYM_LV).map(([k,v])=>`<option value="${k}" ${pp.lv===k?'selected':''}>${v}</option>`).join('')}<option value="-" ${pp.lv==='-'?'selected':''}>Sem letra</option></select></label></div><p class="note">O símbolo aparece no círculo do topo e muda de acordo com o nome do edital. Se o app errar o tipo, escolha aqui.</p>`})()}
+  ${edOf(P)?vEd():''}
   <h2>Matérias (${subs.length})</h2>
   ${subs.length?`<div class="mats">${subs.map((s,i)=>matCard(s,i,cnt[s.n]||{},ers[s.n])).join('')}</div>`:'<div class="empty">Nenhuma matéria ainda.</div>'}
   ${modOn('erros')&&P.errs.length?'<p class="note">O botão de <b>erros</b> no cartão abre o Caderno de erros na matéria. No Planejamento, cada tópico mostra quantos erros você anotou nele (âmbar a partir de 3, vermelho a partir de 5 ou quando errou de novo).</p>':''}
@@ -2526,7 +2557,7 @@ function vEdital(){
   <p class="note">"Comparar entre editais como" junta matérias de nomes diferentes na comparação da aba Desempenho. Ex.: pôr "Direito Administrativo" nas três frentes de Dir. Adm. daqui e na matéria Direito Administrativo de outro edital.</p>
   <div class="row" style="margin-top:8px"><input type="text" id="newSubj" class="grow" placeholder="Nova matéria (ex.: Direito Penal)"><select id="newSubjB">${Object.entries(BLOCKS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select><button class="btn" data-act="sadd">Adicionar matéria</button></div>
   ${subs.length>1?`<div class="row" style="margin-top:6px"><span>Unificar matérias: somar</span><select id="fuA" aria-label="Matéria que será somada">${subs.map(x=>`<option>${esc(x.n)}</option>`).join('')}</select><span>dentro de</span><select id="fuB" aria-label="Matéria que recebe">${subs.map((x,i)=>`<option ${i===1?'selected':''}>${esc(x.n)}</option>`).join('')}</select><button class="btn sm" data-act="fuse">Unificar</button></div>`:''}
-  ${edTopics()}
+  ${edOf(P)?'':edTopics()}
   <h2>Colar o conteúdo do edital</h2>
   <p class="note">Cole a lista de tópicos. Uma linha começando com <b>#</b> é o nome da matéria (criada se não existir); as linhas seguintes são os tópicos dela. Linhas em branco são ignoradas. Exemplo:<br><code># Direito Penal</code><br><code>Aplicação da lei penal</code><br><code>Crimes contra a Administração Pública</code></p>
   <textarea id="bulk" placeholder="# Matéria&#10;Tópico 1&#10;Tópico 2"></textarea>
@@ -2550,6 +2581,106 @@ function vEdital(){
   <p class="note">Saiu um edital com tópicos novos? Passe as revisões, os erros, as fichas e as sessões de estudo dos tópicos antigos para os novos, sem perder nada.</p>
   <div class="row"><button class="btn sec" data-act="reassoc">Abrir Reassociar</button></div>
   ${concursosBox()}`;
+}
+
+/* ---------- Edital oficial: texto do PDF, ligado aos tópicos do banco (o que se estuda conta uma vez só) ----------
+   meta.ed = {k, s:[{id, n, q, items:[{id, c, t, g?, p?, l:[ids], sg?:[ids]}]}]}. Item com p só agrupa os subitens. */
+const ED_PRE={k:'bcb-tec-26',name:'Bacen · Técnico',banca:'FGV',exam:'2027-04-11',
+  subs:[['Português','G',10],['Matemática e RLM','G',6],['Letramento em Tecnologia','G',10],['Cidadania','G',4],['Dir. Constitucional','E',10],['Dir. Adm. – Teoria','E',0,'Dir. Constitucional'],['Dir. Adm. – Leis e Improbidade','E',0,'Dir. Constitucional'],['Administração Pública','E',6],['Administração Geral','E',2],['Gestão de Pessoas','E',8],['Gestão Logística e Patrimonial','E',8],['Orçamento (AFO)','E',8],['Licitações e Contratos','E',0,'Orçamento (AFO)'],['Contabilidade Pública','E',0,'Orçamento (AFO)'],['Segurança Institucional','E',8]],
+  s:[{"id":"LP","n":"Língua Portuguesa","q":10,"items":[{"id":"LP-1","c":"1","t":"Compreensão e interpretação de textos de gêneros variados.","r":[["POR-01","Português","Compreensão e interpretação de textos; tipos e gêneros textuais"]]},{"id":"LP-2","c":"2","t":"Reconhecimento de tipos e gêneros textuais.","r":[["POR-01","Português","Compreensão e interpretação de textos; tipos e gêneros textuais"]]},{"id":"LP-3","c":"3","t":"Domínio da ortografia oficial.","r":[["POR-02","Português","Ortografia e acentuação"]]},{"id":"LP-4","c":"4","t":"Domínio dos mecanismos de coesão textual.","p":1},{"id":"LP-4.1","c":"4.1","t":"Emprego de elementos de referenciação, substituição e repetição, de conectores e de outros elementos de sequenciação textual.","r":[["POR-11","Português","Coesão: referenciação, substituição, repetição e conectores"]]},{"id":"LP-4.2","c":"4.2","t":"Emprego de tempos e modos verbais.","r":[["POR-05","Português","Tempos, modos e vozes verbais"]]},{"id":"LP-5","c":"5","t":"Domínio da estrutura morfossintática do período.","p":1},{"id":"LP-5.1","c":"5.1","t":"Emprego das classes de palavras.","r":[["POR-04","Português","Classes de palavras (morfologia)"]]},{"id":"LP-5.2","c":"5.2","t":"Relações de coordenação entre orações e entre termos da oração.","r":[["POR-06","Português","Sintaxe: termos da oração; coordenação e subordinação"]]},{"id":"LP-5.3","c":"5.3","t":"Relações de subordinação entre orações e entre termos da oração.","r":[["POR-06","Português","Sintaxe: termos da oração; coordenação e subordinação"]]},{"id":"LP-5.4","c":"5.4","t":"Emprego dos sinais de pontuação.","r":[["POR-09","Português","Pontuação"]]},{"id":"LP-5.5","c":"5.5","t":"Concordância verbal e nominal.","r":[["POR-07","Português","Concordância verbal e nominal"]]},{"id":"LP-5.6","c":"5.6","t":"Regência verbal e nominal.","r":[["POR-08","Português","Regência verbal e nominal; crase"]]},{"id":"LP-5.7","c":"5.7","t":"Emprego do sinal indicativo de crase.","r":[["POR-08","Português","Regência verbal e nominal; crase"]]},{"id":"LP-5.8","c":"5.8","t":"Colocação dos pronomes átonos.","r":[["POR-10","Português","Colocação pronominal"]]},{"id":"LP-6","c":"6","t":"Reescrita de frases e parágrafos do texto.","p":1},{"id":"LP-6.1","c":"6.1","t":"Significação das palavras.","r":[["POR-12","Português","Semântica e significação das palavras"]]},{"id":"LP-6.2","c":"6.2","t":"Substituição de palavras ou de trechos de texto.","r":[["POR-13","Português","Reescrita: substituição de trechos, reorganização de períodos, níveis de formalidade"]]},{"id":"LP-6.3","c":"6.3","t":"Reorganização da estrutura de orações e de períodos do texto.","r":[["POR-13","Português","Reescrita: substituição de trechos, reorganização de períodos, níveis de formalidade"]]},{"id":"LP-6.4","c":"6.4","t":"Reescrita de textos de diferentes gêneros e níveis de formalidade.","r":[["POR-13","Português","Reescrita: substituição de trechos, reorganização de períodos, níveis de formalidade"]]}]},{"id":"RLM","n":"Raciocínio Lógico Matemático","q":6,"items":[{"id":"RLM-1","c":"1","t":"Lógica proposicional: proposições simples e compostas, conectivos lógicos, tabelas-verdade, tautologia, contradição e contingência.","r":[["RLM-01","Matemática e RLM","Lógica proposicional: conectivos, tabela-verdade, equivalências, negações, quantificadores, tautologia"]]},{"id":"RLM-2","c":"2","t":"Equivalência e negação lógica: Leis de De Morgan, condicional, bicondicional e negação de quantificadores.","r":[["RLM-01","Matemática e RLM","Lógica proposicional: conectivos, tabela-verdade, equivalências, negações, quantificadores, tautologia"]]},{"id":"RLM-3","c":"3","t":"Lógica de argumentação: premissas, conclusões, validade de argumentos e diagramas lógicos.","r":[["RLM-02","Matemática e RLM","Argumentação: inferências, silogismos, deduções e falácias"],["RLM-04","Matemática e RLM","Conjuntos e diagramas lógicos"]]},{"id":"RLM-4","c":"4","t":"Raciocínio lógico-quantitativo: sequências lógicas (números, letras, palavras e figuras), padrões, orientação espacial e temporal, problemas com dados, figuras ou palitos.","r":[["RLM-03","Matemática e RLM","Relações arbitrárias, sequências e reconhecimento de padrões"],["RLM-10","Matemática e RLM","Raciocínio lógico-quantitativo: sequências lógicas (números, letras, palavras e figuras), padrões, orientação espacial e temporal, problemas com dados, figuras ou palitos"]]},{"id":"RLM-5","c":"5","t":"Análise combinatória e probabilidade: princípios de contagem, permutações, arranjos, combinações, espaços amostrais e cálculo de probabilidades.","r":[["RLM-07","Matemática e RLM","Contagem e probabilidade"]]},{"id":"RLM-6","c":"6","t":"Conjuntos e estatística básica: operações com conjuntos, diagrama de Venn, leitura e interpretação de gráficos e tabelas, médias, moda, mediana e medidas de dispersão.","r":[["RLM-04","Matemática e RLM","Conjuntos e diagramas lógicos"],["RLM-08","Matemática e RLM","Tabelas e gráficos; noções de estatística (média, moda, mediana, desvio padrão)"]]},{"id":"RLM-7","c":"7","t":"Matemática financeira.","p":1},{"id":"RLM-7.1","c":"7.1","t":"Regimes de capitalização e equivalência de capitais: juros simples e juros compostos; taxas nominais, efetivas, equivalentes, reais e aparentes; convenções linear e exponencial; datas focais e deslocamento de fluxos de caixa no tempo.","r":[["RLM-12","Matemática e RLM","Regimes de capitalização e equivalência de capitais: juros simples e juros compostos; taxas nominais, efetivas, equivalentes, reais e aparentes; convenções linear e exponencial; datas focais e deslocamento de fluxos de caixa no tempo"]]},{"id":"RLM-7.2","c":"7.2","t":"Descontos: descontos simples e compostos (comercial/por fora, racional/por dentro e bancário); relação entre taxas de desconto e taxas efetivas de juros.","r":[["RLM-13","Matemática e RLM","Descontos: descontos simples e compostos (comercial/por fora, racional/por dentro e bancário); relação entre taxas de desconto e taxas efetivas de juros"]]},{"id":"RLM-7.3","c":"7.3","t":"Fluxos de caixa e séries de pagamentos (ou recebimentos): séries uniformes, variáveis, postecipadas, antecipadas e diferidas; valor presente (VP), valor futuro (VF) e determinação de taxa ou prazo por equivalência financeira.","r":[["RLM-14","Matemática e RLM","Fluxos de caixa e séries de pagamentos (ou recebimentos): séries uniformes, variáveis, postecipadas, antecipadas e diferidas; valor presente (VP), valor futuro (VF) e determinação de taxa ou prazo por equivalência financeira"]]},{"id":"RLM-7.4","c":"7.4","t":"Sistemas de amortização de empréstimos e financiamentos: Sistema de Amortização Constante (SAC), Sistema de Amortização Francês (Tabela Price), Sistema de Amortização Misto (SAM).","r":[["RLM-15","Matemática e RLM","Sistemas de amortização de empréstimos e financiamentos: Sistema de Amortização Constante (SAC), Sistema de Amortização Francês (Tabela Price), Sistema de Amortização Misto (SAM)"]]},{"id":"RLM-7.5","c":"7.5","t":"Critérios de avaliação de investimentos e análise de fluxos de caixa: Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), payback simples e descontado, e comparação entre projetos em cenários determinísticos ou condicionais.","r":[["RLM-16","Matemática e RLM","Critérios de avaliação de investimentos e análise de fluxos de caixa: Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), payback simples e descontado, e comparação entre projetos em cenários determinísticos ou condicionais"]]},{"id":"RLM-7.6","c":"7.6","t":"Aplicações quantitativas ao contexto econômico-financeiro: inflação e poder de compra, indexação, custo efetivo de operações e modelagem quantitativa aplicada à resolução de problemas lógicos.","r":[["RLM-17","Matemática e RLM","Aplicações quantitativas ao contexto econômico-financeiro: inflação e poder de compra, indexação, custo efetivo de operações e modelagem quantitativa aplicada à resolução de problemas lógicos"]]}]},{"id":"TEC","n":"Letramento em Tecnologia","q":10,"items":[{"id":"TEC-1","c":"1","t":"Noções Básicas de Banco de Dados.","p":1},{"id":"TEC-1.1","c":"1.1","t":"Conceitos fundamentais de banco de dados, sistemas gerenciadores de bancos de dados (SGBD) e suas principais funcionalidades.","r":[["LET-02","Letramento em Tecnologia","Conceitos fundamentais de banco de dados, sistemas gerenciadores de bancos de dados (SGBD) e suas principais funcionalidades"]]},{"id":"TEC-1.2","c":"1.2","t":"Organização e estruturação de dados: tabelas, registros, campos, atributos e relacionamentos.","r":[["LET-03","Letramento em Tecnologia","Organização e estruturação de dados: tabelas, registros, campos, atributos e relacionamentos"]]},{"id":"TEC-1.3","c":"1.3","t":"Modelagem de dados: conceitos de entidades, atributos, relacionamentos e cardinalidade.","r":[["LET-04","Letramento em Tecnologia","Modelagem de dados: conceitos de entidades, atributos, relacionamentos e cardinalidade"]]},{"id":"TEC-1.4","c":"1.4","t":"Chaves primárias e estrangeiras e sua importância para a integridade e consistência dos dados.","r":[["LET-05","Letramento em Tecnologia","Chaves primárias e estrangeiras e sua importância para a integridade e consistência dos dados"]]},{"id":"TEC-1.5","c":"1.5","t":"Operações básicas de manipulação de dados: inclusão, consulta, atualização e exclusão de registros.","r":[["LET-06","Letramento em Tecnologia","Operações básicas de manipulação de dados: inclusão, consulta, atualização e exclusão de registros"]]},{"id":"TEC-1.6","c":"1.6","t":"Noções de linguagem SQL: comandos básicos de consulta e manipulação de dados.","r":[["LET-07","Letramento em Tecnologia","Noções de linguagem SQL: comandos básicos de consulta e manipulação de dados"]]},{"id":"TEC-1.7","c":"1.7","t":"Integridade referencial, redundância e normalização de dados: conceitos e finalidades.","r":[["LET-08","Letramento em Tecnologia","Integridade referencial, redundância e normalização de dados: conceitos e finalidades"]]},{"id":"TEC-1.8","c":"1.8","t":"Diferenças entre bancos de dados relacionais e não relacionais (NoSQL).","r":[["LET-09","Letramento em Tecnologia","Diferenças entre bancos de dados relacionais e não relacionais (NoSQL)"]]},{"id":"TEC-2","c":"2","t":"Segurança da Informação.","p":1},{"id":"TEC-2.1","c":"2.1","t":"Conceitos fundamentais e objetivos da segurança da informação.","r":[["LET-11","Letramento em Tecnologia","Conceitos fundamentais e objetivos da segurança da informação"]]},{"id":"TEC-2.2","c":"2.2","t":"Princípios da confidencialidade, integridade e disponibilidade da informação (tríade CID).","r":[["LET-12","Letramento em Tecnologia","Princípios da confidencialidade, integridade e disponibilidade da informação (tríade CID)"]]},{"id":"TEC-2.3","c":"2.3","t":"Autenticação, autorização, controle de acesso e gerenciamento de privilégios.","r":[["LET-13","Letramento em Tecnologia","Autenticação, autorização, controle de acesso e gerenciamento de privilégios"]]},{"id":"TEC-2.4","c":"2.4","t":"Métodos de autenticação: senhas, autenticação multifator e biometria.","r":[["LET-14","Letramento em Tecnologia","Métodos de autenticação: senhas, autenticação multifator e biometria"]]},{"id":"TEC-2.5","c":"2.5","t":"Ameaças e vulnerabilidades: malware, ransomware, phishing, engenharia social e ataques cibernéticos.","r":[["LET-15","Letramento em Tecnologia","Ameaças e vulnerabilidades: malware, ransomware, phishing, engenharia social e ataques cibernéticos"]]},{"id":"TEC-2.6","c":"2.6","t":"Medidas de proteção: antivírus, firewall, criptografia, cópias de segurança (backup) e atualizações de sistemas.","r":[["LET-16","Letramento em Tecnologia","Medidas de proteção: antivírus, firewall, criptografia, cópias de segurança (backup) e atualizações de sistemas"]]},{"id":"TEC-2.7","c":"2.7","t":"Segurança no armazenamento, compartilhamento e transmissão de informações.","r":[["LET-17","Letramento em Tecnologia","Segurança no armazenamento, compartilhamento e transmissão de informações"]]},{"id":"TEC-2.8","c":"2.8","t":"Proteção de dados pessoais e princípios fundamentais da Lei Geral de Proteção de Dados Pessoais (LGPD).","r":[["ADL-07","Dir. Adm. – Leis e Improbidade","Lei 13.709/2018 (LGPD)"]]},{"id":"TEC-2.9","c":"2.9","t":"Gestão de incidentes de segurança da informação e medidas preventivas e corretivas.","r":[["LET-18","Letramento em Tecnologia","Gestão de incidentes de segurança da informação e medidas preventivas e corretivas"]]},{"id":"TEC-3","c":"3","t":"Inteligência Artificial (IA).","p":1},{"id":"TEC-3.1","c":"3.1","t":"Conceitos fundamentais de Inteligência Artificial e suas principais aplicações.","r":[["LET-20","Letramento em Tecnologia","Conceitos fundamentais de Inteligência Artificial e suas principais aplicações"]]},{"id":"TEC-3.2","c":"3.2","t":"Diferenças entre Inteligência Artificial, Aprendizado de Máquina (Machine Learning) e Aprendizado Profundo (Deep Learning).","r":[["LET-21","Letramento em Tecnologia","Diferenças entre Inteligência Artificial, Aprendizado de Máquina (Machine Learning) e Aprendizado Profundo (Deep Learning)"]]},{"id":"TEC-3.3","c":"3.3","t":"Aprendizado supervisionado, não supervisionado e por reforço: conceitos e aplicações.","r":[["LET-22","Letramento em Tecnologia","Aprendizado supervisionado, não supervisionado e por reforço: conceitos e aplicações"]]},{"id":"TEC-3.4","c":"3.4","t":"Dados de treinamento, validação e teste e sua importância no desenvolvimento de modelos de IA.","r":[["LET-23","Letramento em Tecnologia","Dados de treinamento, validação e teste e sua importância no desenvolvimento de modelos de IA"]]},{"id":"TEC-3.5","c":"3.5","t":"Aplicações de IA em processos organizacionais: automação, classificação, reconhecimento de padrões, previsão e apoio à tomada de decisão.","r":[["LET-24","Letramento em Tecnologia","Aplicações de IA em processos organizacionais: automação, classificação, reconhecimento de padrões, previsão e apoio à tomada de decisão"]]},{"id":"TEC-3.6","c":"3.6","t":"Inteligência Artificial generativa: conceitos, funcionamento básico e aplicações de modelos de linguagem.","r":[["LET-25","Letramento em Tecnologia","Inteligência Artificial generativa: conceitos, funcionamento básico e aplicações de modelos de linguagem"]]},{"id":"TEC-3.7","c":"3.7","t":"Conceitos de prompts, modelos de linguagem de grande escala (LLMs) e geração de conteúdo.","r":[["LET-26","Letramento em Tecnologia","Conceitos de prompts, modelos de linguagem de grande escala (LLMs) e geração de conteúdo"]]},{"id":"TEC-3.8","c":"3.8","t":"Limitações dos sistemas de IA: alucinações, vieses algorítmicos, erros de classificação e dependência da qualidade dos dados.","r":[["LET-27","Letramento em Tecnologia","Limitações dos sistemas de IA: alucinações, vieses algorítmicos, erros de classificação e dependência da qualidade dos dados"]]},{"id":"TEC-3.9","c":"3.9","t":"Ética, transparência, privacidade e responsabilidade no uso de sistemas de Inteligência Artificial.","r":[["LET-28","Letramento em Tecnologia","Ética, transparência, privacidade e responsabilidade no uso de sistemas de Inteligência Artificial"]]},{"id":"TEC-3.10","c":"3.10","t":"Avaliação crítica dos resultados produzidos por ferramentas de IA e necessidade de supervisão humana.","r":[["LET-29","Letramento em Tecnologia","Avaliação crítica dos resultados produzidos por ferramentas de IA e necessidade de supervisão humana"]]}]},{"id":"CID","n":"Cidadania","q":4,"items":[{"id":"CID-1","c":"1","t":"Ética no Serviço Público.","p":1},{"id":"CID-1.1","c":"1.1","t":"Ética e moral.","r":[["CID-01","Cidadania","Ética no Serviço Público; Ética e moral; Ética, princípios e valores; Ética e democracia: exercício da cidadania; Ética e função pública"]]},{"id":"CID-1.2","c":"1.2","t":"Ética, princípios e valores.","r":[["CID-01","Cidadania","Ética no Serviço Público; Ética e moral; Ética, princípios e valores; Ética e democracia: exercício da cidadania; Ética e função pública"]]},{"id":"CID-1.3","c":"1.3","t":"Ética e democracia: exercício da cidadania.","r":[["CID-01","Cidadania","Ética no Serviço Público; Ética e moral; Ética, princípios e valores; Ética e democracia: exercício da cidadania; Ética e função pública"]]},{"id":"CID-1.4","c":"1.4","t":"Ética e função pública.","r":[["CID-01","Cidadania","Ética no Serviço Público; Ética e moral; Ética, princípios e valores; Ética e democracia: exercício da cidadania; Ética e função pública"]]},{"id":"CID-2","c":"2","t":"Ética no Setor Público.","p":1},{"id":"CID-2.1","c":"2.1","t":"Código de Ética Profissional do Serviço Público (Decreto nº 1.171/1994).","r":[["ADL-10","Dir. Adm. – Leis e Improbidade","Decreto 1.171/1994: Código de Ética do servidor federal"]]},{"id":"CID-2.2","c":"2.2","t":"Lei nº 8.112/1990 e alterações: regime disciplinar (deveres e proibições, acumulação, responsabilidades, penalidades).","r":[["ADL-03","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: regime disciplinar e PAD"]]},{"id":"CID-2.3","c":"2.3","t":"Lei nº 8.429/1992: das disposições gerais, dos atos de improbidade administrativa.","r":[["ADL-09","Dir. Adm. – Leis e Improbidade","Lei 8.429/1992 com a Lei 14.230/2021 (improbidade)"]]}]},{"id":"DCA","n":"Noções de Direito Constitucional e Administrativo","q":10,"items":[{"id":"DC-1","c":"1","t":"A Constituição da República Federativa do Brasil (1988).","g":"Noções de Direito Constitucional","p":1},{"id":"DC-1.1","c":"1.1","t":"Princípios Fundamentais.","r":[["CON-04","Dir. Constitucional","Princípios fundamentais (arts. 1º a 4º)"]]},{"id":"DC-1.2","c":"1.2","t":"Direitos e Garantias Fundamentais: direitos e deveres individuais e coletivos, direitos sociais.","r":[["CON-05","Dir. Constitucional","Direitos individuais e coletivos (art. 5º) e remédios constitucionais"],["CON-06","Dir. Constitucional","Direitos sociais, nacionalidade, direitos políticos e partidos"]]},{"id":"DC-1.3","c":"1.3","t":"Administração Pública: disposições gerais, servidores públicos civis.","r":[["CON-08","Dir. Constitucional","Administração pública e servidores (arts. 37 a 41)"]]},{"id":"DC-1.4","c":"1.4","t":"Poderes da União.","r":[["CON-09","Dir. Constitucional","Poder Legislativo: Congresso, Casas, reuniões, comissões e CPIs (foco: Senado)"],["CON-10","Dir. Constitucional","Regime jurídico dos parlamentares (imunidades, incompatibilidades)"],["CON-11","Dir. Constitucional","Processo legislativo"],["CON-12","Dir. Constitucional","Fiscalização contábil, financeira e orçamentária; TCU (arts. 70 a 75)"],["CON-13","Dir. Constitucional","Poder Executivo: presidente e ministros"],["CON-14","Dir. Constitucional","Poder Judiciário (órgãos, garantias, CNJ) e funções essenciais à Justiça"]]},{"id":"DA-1","c":"1","t":"Atos Administrativos: conceito, requisitos, atributos, classificação, invalidação.","g":"Noções de Direito Administrativo","r":[["ADD-07","Dir. Adm. – Teoria","Atos administrativos: requisitos, atributos, espécies, extinção, nulidade, convalidação"]]},{"id":"DA-2","c":"2","t":"Servidor Público; regime jurídico dos servidores públicos civis (Lei nº 8.112/1990, e suas alterações).","p":1},{"id":"DA-2.1","c":"2.1","t":"Disposições preliminares (do art. 1º ao 4º).","r":[["ADL-12","Dir. Adm. – Leis e Improbidade","Disposições preliminares (do art. 1º ao 4º)"]],"sg":[["ADL-01","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: provimento, vacância, remoção, redistribuição"]]},{"id":"DA-2.2","c":"2.2","t":"Provimento (do art. 5º ao 22 e do art. 24 ao 32).","r":[["ADL-01","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: provimento, vacância, remoção, redistribuição"]]},{"id":"DA-2.3","c":"2.3","t":"Vacância (do art. 33 ao 35).","r":[["ADL-01","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: provimento, vacância, remoção, redistribuição"]]},{"id":"DA-2.4","c":"2.4","t":"Direitos e vantagens (do art. 40 ao 115).","r":[["ADL-02","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: direitos e vantagens, licenças, afastamentos"]]},{"id":"DA-2.5","c":"2.5","t":"Regime disciplinar (do art. 116 ao 142).","r":[["ADL-03","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: regime disciplinar e PAD"]]},{"id":"DA-2.6","c":"2.6","t":"Seguridade social do servidor (do art. 183 ao 231).","r":[["ADL-04","Dir. Adm. – Leis e Improbidade","Lei 8.112/1990: seguridade social do servidor"]]},{"id":"DA-2.7","c":"2.7","t":"Disposições gerais (do art. 236 ao 242).","r":[["ADL-16","Dir. Adm. – Leis e Improbidade","Disposições gerais (do art. 236 ao 242)"]]}]},{"id":"GPU","n":"Gestão Pública","q":8,"items":[{"id":"GPU-1","c":"1","t":"Estado, Governo e Sociedade: conceito e evolução do Estado contemporâneo; aspectos fundamentais na formação do estado brasileiro; teorias das formas e dos sistemas de governo.","r":[["ADP-16","Administração Pública","Estado, Governo e Sociedade: conceito e evolução do Estado contemporâneo; aspectos fundamentais na formação do estado brasileiro; teorias das formas e dos sistemas de governo"]],"sg":[["ADD-01","Dir. Adm. – Teoria","Estado, governo e Administração; fontes; regime jurídico-administrativo; reformas administrativas"]]},{"id":"GPU-2","c":"2","t":"Administração Estratégica.","r":[["AGE-05","Administração Geral","Planejamento estratégico: escolas e ferramentas; Balanced Scorecard"],["ADP-10","Administração Geral","Referencial estratégico: negócio, missão, visão, valores; ambiente interno e externo; SWOT, cenários, GUT"]]},{"id":"GPU-3","c":"3","t":"Organização do Estado e da gestão.","r":[["","Administração Pública","Organização do Estado e da gestão."]],"sg":[["ADD-03","Dir. Adm. – Teoria","Organização: centralização, descentralização, desconcentração; órgãos públicos"]]},{"id":"GPU-4","c":"4","t":"Departamentalização; descentralização; desconcentração.","r":[["ADD-03","Dir. Adm. – Teoria","Organização: centralização, descentralização, desconcentração; órgãos públicos"],["AGE-03","Administração Geral","Funções administrativas: planejamento, organização (departamentalização), direção, controle"]]},{"id":"GPU-5","c":"5","t":"Os agentes públicos e a sua gestão, normas legais e constitucionais aplicáveis.","r":[["ADD-08","Dir. Adm. – Teoria","Agentes públicos: classificação; cargo, emprego e função; regime constitucional"]]},{"id":"GPU-6","c":"6","t":"Serviço de atendimento ao cidadão.","r":[["ADP-19","Administração Pública","Serviço de atendimento ao cidadão"]],"sg":[["AGE-10","Administração Geral","Qualidade e excelência no serviço público; ISO 9001; desburocratização e foco no cliente"]]},{"id":"GPU-7","c":"7","t":"Comunicação interna e externa; relacionamento interpessoal e trabalho em equipe.","r":[["ADP-20","Administração Pública","Comunicação interna e externa; relacionamento interpessoal e trabalho em equipe"]],"sg":[["GP-08","Gestão de Pessoas","Divisão de tarefas e trabalho em equipe"],["ADP-15","Administração Pública","Comunicação na gestão pública e redes organizacionais"]]},{"id":"GPU-8","c":"8","t":"Gestão de conflitos.","r":[["GP-12","Gestão de Pessoas","Gestão de conflitos"]]},{"id":"GPU-9","c":"9","t":"Governança na gestão pública.","r":[["ADP-03","Administração Pública","Governabilidade e governança; princípios e mecanismos da governança pública (Decreto 9.203/2017)"]]}]},{"id":"GPE","n":"Gestão de Pessoas","q":8,"items":[{"id":"GPE-1","c":"1","t":"Principais modelos de administração pública: patrimonialista, burocrático, nova gestão pública e papéis do Estado.","r":[["ADP-01","Administração Pública","Patrimonialismo, burocracia e gerencialismo; tipos de Estado (patrimonial, burocrático, de bem-estar, regulador); paradigma pós-burocrático"]]},{"id":"GPE-2","c":"2","t":"O papel da área de recursos humanos.","r":[["GP-16","Gestão de Pessoas","O papel da área de recursos humanos"]],"sg":[["GP-01","Gestão de Pessoas","Políticas, estratégias e indicadores de RH"]]},{"id":"GPE-3","c":"3","t":"Recrutamento e seleção – formas de recrutamento, perfil do candidato, perfil do posto, técnicas seletivas.","r":[["GP-02","Gestão de Pessoas","Recrutamento e seleção"]]},{"id":"GPE-4","c":"4","t":"Benefícios, higiene, segurança e qualidade de vida.","r":[["GP-11","Gestão de Pessoas","Qualidade de vida no trabalho; saúde mental e bem-estar"],["GP-17","Gestão de Pessoas","Benefícios, higiene, segurança e qualidade de vida"]]},{"id":"GPE-5","c":"5","t":"Gestão de desempenho: avaliação de desempenho, feedback, reconhecimento, elementos que favorecem desempenho de equipes.","r":[["GP-04","Gestão de Pessoas","Avaliação de desempenho: métodos, erros, reconhecimento"]]},{"id":"GPE-6","c":"6","t":"Gestão de pessoas com foco em resultados.","r":[["GP-18","Gestão de Pessoas","Gestão de pessoas com foco em resultados"]]},{"id":"GPE-7","c":"7","t":"Treinamento, Desenvolvimento e Educação: conceitos e importância, operacionalização e rotinas.","r":[["GP-03","Gestão de Pessoas","Treinamento e desenvolvimento (levantamento de necessidades a avaliação); educação corporativa"]]},{"id":"GPE-8","c":"8","t":"Bancos de dados e sistemas de informações de recursos humanos.","r":[["GP-20","Gestão de Pessoas","Bancos de dados e sistemas de informações de recursos humanos"]]}]},{"id":"LOG","n":"Gestão Logística e Patrimonial","q":8,"items":[{"id":"LOG-1","c":"1","t":"Recursos materiais e patrimoniais: definição e objetivos.","r":[["GLP-01","Gestão Logística e Patrimonial","Recursos materiais e patrimoniais: definição e objetivos"]]},{"id":"LOG-2","c":"2","t":"Nível de serviço: atendimento, pontualidade e flexibilidade.","r":[["GLP-02","Gestão Logística e Patrimonial","Nível de serviço: atendimento, pontualidade e flexibilidade"]]},{"id":"LOG-3","c":"3","t":"Ética na administração de materiais.","r":[["GLP-03","Gestão Logística e Patrimonial","Ética na administração de materiais"]]},{"id":"LOG-4","c":"4","t":"Função suprimento: métodos de previsão da demanda; reposição de estoques: estoque de segurança e sistema ponto de pedido; compras e contratações: princípios, modalidades e tipos de licitação; seleção de fornecedores e propostas; sistemas registro de preços, pregão e pregão eletrônico; e economicidade na função suprimento.","r":[["LIC-06","Licitações e Contratos","Modalidades e critérios de julgamento"],["LIC-09","Licitações e Contratos","Sistema de Registro de Preços (Decreto 11.462/2023)"],["LIC-12","Licitações e Contratos","Pregão (na Lei 14.133)"],["GLP-04","Gestão Logística e Patrimonial","Função suprimento: métodos de previsão da demanda; reposição de estoques: estoque de segurança e sistema ponto de pedido; compras e contratações: princípios, modalidades e tipos de licitação; seleção de fornecedores e propostas; sistemas registro de preços, pregão e pregão eletrônico; e economicidade na função suprimento"]]},{"id":"LOG-5","c":"5","t":"Função armazenagem: seleção e classificação de materiais: especificação, classificação e codificação; classificação ABC; armazenagem de materiais: técnicas de estocagem e movimentação de materiais; recebimento e localização dos materiais; embalagens de proteção; inventário físico e acurácia dos estoques; avaliação financeira dos estoques; e custos na função armazenagem.","r":[["GLP-05","Gestão Logística e Patrimonial","Função armazenagem: seleção e classificação de materiais: especificação, classificação e codificação; classificação ABC; armazenagem de materiais: técnicas de estocagem e movimentação de materiais; recebimento e localização dos materiais; embalagens de proteção; inventário físico e acurácia dos estoques; avaliação financeira dos estoques; e custos na função armazenagem"]]},{"id":"LOG-6","c":"6","t":"Função administração patrimonial: o ativo imobilizado; administração, contabilização e controle do ativo imobilizado; depreciação, tombamento e baixa patrimonial; administração e manutenção de imóveis e prestação de serviços gerais; e sistemas prediais: manutenções preventiva, corretiva e preditiva.","r":[["AGE-17","Administração Geral","Gestão patrimonial: controle de bens e inventário"],["GLP-06","Gestão Logística e Patrimonial","Função administração patrimonial: o ativo imobilizado; administração, contabilização e controle do ativo imobilizado; depreciação, tombamento e baixa patrimonial; administração e manutenção de imóveis e prestação de serviços gerais; e sistemas prediais: manutenções preventiva, corretiva e preditiva"]]},{"id":"LOG-7","c":"7","t":"Função documentação: serviços de protocolo, distribuição, classificação e arquivamento de documentos; sigilo e proteção da documentação; e tabela de temporalidade.","r":[["GLP-07","Gestão Logística e Patrimonial","Função documentação: serviços de protocolo, distribuição, classificação e arquivamento de documentos; sigilo e proteção da documentação; e tabela de temporalidade"]]}]},{"id":"GOF","n":"Gestão Orçamentária e Financeira","q":8,"items":[{"id":"GOF-1","c":"1","t":"Fundamentos da gestão orçamentária e financeira no setor público: Conceitos, objetivos e fundamentos da gestão orçamentária e financeira. Orçamento público como instrumento de planejamento, gestão e controle. Organização da administração financeira federal. Autonomia administrativa e financeira do Banco Central do Brasil. Estrutura orçamentária do Banco Central: Orçamento Geral da União (OGU) e Orçamento de Receitas e Encargos das Operações de Autoridade Monetária (OAM).","r":[["AFO-01","Orçamento (AFO)","Conceitos e princípios orçamentários"],["","Orçamento (AFO)","Organização da administração financeira federal. Autonomia administrativa e financeira do Banco Central do Brasil. Estrutura orçamentária do Banco Central: Orçamento Geral da União (OGU) e Orçamento de Receitas e Encargos das Operações de Autoridade Monetária (OAM)."]]},{"id":"GOF-2","c":"2","t":"Planejamento e orçamento público: Plano Plurianual (PPA), Lei de Diretrizes Orçamentárias (LDO) e Lei Orçamentária Anual (LOA). Princípios e ciclo orçamentário. Elaboração, aprovação e avaliação do orçamento público. Classificação e estrutura da despesa orçamentária. Créditos orçamentários iniciais e adicionais. Programação e alterações orçamentárias. Despesas obrigatórias e discricionárias. Orçamento-programa e sua aplicação na administração pública.","r":[["AFO-01","Orçamento (AFO)","Conceitos e princípios orçamentários"],["AFO-02","Orçamento (AFO)","Técnicas orçamentárias; orçamento-programa"],["AFO-03","Orçamento (AFO)","Orçamento na CF/88 (arts. 165 a 169): PPA, LDO e LOA"],["AFO-05","Orçamento (AFO)","Ciclo orçamentário"],["AFO-06","Orçamento (AFO)","Créditos adicionais"],["AFO-10","Orçamento (AFO)","Classificação da despesa"]]},{"id":"GOF-3","c":"3","t":"Execução orçamentária e financeira: Programação financeira. Descentralização de créditos e movimentação de recursos financeiros. Estágios da despesa pública: empenho, liquidação e pagamento. Modalidades de empenho. Restos a pagar processados e não processados. Despesas de exercícios anteriores. Suprimento de fundos e regime de adiantamento. Cronograma de desembolso. Disponibilidade orçamentária e financeira.","r":[["AFO-11","Orçamento (AFO)","Estágios da despesa: pré-empenho, empenho, liquidação, pagamento; GRU"],["AFO-12","Orçamento (AFO)","Restos a pagar e despesas de exercícios anteriores"],["AFO-14","Orçamento (AFO)","Programação financeira, descentralização de créditos, transferências, conta única"],["AFO-15","Orçamento (AFO)","Suprimento de fundos (regime de adiantamento)"]]},{"id":"GOF-4","c":"4","t":"Gestão financeira de despesas administrativas e contratos: Planejamento e acompanhamento de despesas de custeio e investimento. Gestão financeira de contratos administrativos. Despesas com serviços continuados, manutenção, tecnologia da informação e infraestrutura. Conferência de documentos fiscais e comprovação da prestação de serviços. Acompanhamento de faturas, medições, liquidações e pagamentos. Controle de saldos contratuais e dos impactos financeiros dos contratos. Reajustes e repactuações. Planejamento de contratações públicas, Plano de Contratações Anual (PCA), Estudo Técnico Preliminar (ETP), Termo de Referência (TR), pesquisa e estimativa de preços. Lei nº 14.133/2021 (Lei de Licitações e Contratos Administrativos).","r":[["LIC-01","Licitações e Contratos","Normas gerais, definições, princípios e vedações"],["LIC-03","Licitações e Contratos","Fase preparatória: ETP, termo de referência, projeto básico e executivo; PNCP"],["LIC-13","Licitações e Contratos","Contratos: formalização, cláusulas, garantia, duração, prorrogação, nulidade"],["LIC-14","Licitações e Contratos","Matriz de riscos (art. 103) e equilíbrio econômico-financeiro"],["LIC-15","Licitações e Contratos","Execução, alteração (acréscimos e supressões), inexecução e extinção"],["LIC-16","Licitações e Contratos","Gestão e fiscalização: fiscal, preposto, níveis de serviço (IMR), registro de irregularidades"],["","Licitações e Contratos","Planejamento e acompanhamento de despesas de custeio e investimento. Gestão financeira de contratos administrativos. Despesas com serviços continuados, manutenção, tecnologia da informação e infraestrutura. Conferência de documentos fiscais e comprovação da prestação de serviços. Acompanhamento de faturas, medições, liquidações e pagamentos. Controle de saldos contratuais e dos impactos financeiros dos contratos."]]},{"id":"GOF-5","c":"5","t":"Contabilidade aplicada à gestão orçamentária e financeira: Fundamentos de contabilidade pública. Registros contábeis de operações típicas da administração pública. Sistemas orçamentário, financeiro, patrimonial e de compensação. Regimes contábeis e reconhecimento de receitas e despesas. Patrimônio público e variações patrimoniais. Depreciação, amortização e baixa de bens públicos sob a perspectiva contábil. Conciliação e conformidade dos registros contábeis. Demonstrações contábeis aplicadas ao setor público. Relação entre execução orçamentária, financeira e patrimonial.","r":[["CASP-01","Contabilidade Pública","Conceito, objeto, campo de aplicação e regime contábil"],["CASP-02","Contabilidade Pública","Patrimônio público; patrimônio financeiro e permanente; dívida fundada e flutuante"],["CASP-03","Contabilidade Pública","Receitas e despesas orçamentárias e extraorçamentárias; registros contábeis"],["CASP-05","Contabilidade Pública","Demonstrações: balanço orçamentário, financeiro e patrimonial; variações patrimoniais"],["","Contabilidade Pública","Sistemas orçamentário, financeiro, patrimonial e de compensação. Depreciação, amortização e baixa de bens públicos sob a perspectiva contábil. Conciliação e conformidade dos registros contábeis."]]},{"id":"GOF-6","c":"6","t":"Controle, acompanhamento e transparência da gestão financeira: Monitoramento da execução orçamentária e financeira. Avaliação da execução das despesas públicas. Prestação de contas e conformidade da gestão. Controle interno e externo da administração pública. Auditoria e fiscalização dos recursos públicos. Transparência e divulgação de informações orçamentárias e financeiras. Lei Complementar nº 101/2000 (Lei de Responsabilidade Fiscal): princípios, conceitos, instrumentos de planejamento, limites e mecanismos de controle da gestão fiscal.","r":[["AFO-19","Orçamento (AFO)","LRF (LC 101/2000) e LC 131/2009 (cobrada na discursiva de 2022)"],["CON-12","Dir. Constitucional","Fiscalização contábil, financeira e orçamentária; TCU (arts. 70 a 75)"],["ADD-10","Dir. Adm. – Teoria","Controle administrativo, legislativo e judicial"],["ADP-11","Administração Pública","Governo eletrônico, transparência, controle social, accountability"]]},{"id":"GOF-7","c":"7","t":"Gestão orçamentária, análise de custos e tomada de decisão: Orçamento como instrumento de planejamento e gestão organizacional. Planejamento e priorização da alocação de recursos. Análise de custos e benefícios na aplicação de recursos públicos. Economicidade, eficiência, eficácia e efetividade dos gastos públicos. Análise de desvios entre valores orçados e realizados. Projeção de despesas e revisão de estimativas orçamentárias. Análise de custos fixos e variáveis nas despesas administrativas. Avaliação de alternativas de contratação e aquisição. Indicadores de desempenho orçamentário e financeiro. Análise de resultados e apoio à tomada de decisão.","r":[["AGE-01","Administração Geral","Fundamentos; eficiência, eficácia, efetividade; funções e habilidades do administrador"],["ADP-13","Administração Pública","Indicadores de desempenho: tipos e variáveis"],["","Orçamento (AFO)","Planejamento e priorização da alocação de recursos. Análise de custos e benefícios na aplicação de recursos públicos. Análise de desvios entre valores orçados e realizados. Projeção de despesas e revisão de estimativas orçamentárias. Análise de custos fixos e variáveis nas despesas administrativas. Avaliação de alternativas de contratação e aquisição."]]},{"id":"GOF-8","c":"8","t":"Controles gerenciais e governança orçamentária: Controles internos na gestão orçamentária e financeira. Segregação de funções e controles preventivos. Gestão de riscos orçamentários e financeiros. Monitoramento de limites e procedimentos de controle da execução das despesas. Identificação e tratamento de inconsistências nos processos administrativos e financeiros. Gestão de conformidade (compliance) na administração pública. Governança, responsabilização dos agentes públicos e accountability na gestão dos recursos públicos.","r":[["AGE-16","Administração Geral","Controles internos, auditoria, compliance, gestão de riscos e integridade"],["ADP-03","Administração Pública","Governabilidade e governança; princípios e mecanismos da governança pública (Decreto 9.203/2017)"],["ADP-11","Administração Pública","Governo eletrônico, transparência, controle social, accountability"]]}]},{"id":"SEG","n":"Segurança Institucional","q":8,"items":[{"id":"SEG-1","c":"1","t":"Noções de gerenciamento de riscos operacionais aplicados à segurança: conceitos de identificação e classificação de ativos, vulnerabilidades, ameaças, probabilidades, impactos e alternativas de mitigação.","r":[["SI-01","Segurança Institucional","Noções de gerenciamento de riscos operacionais aplicados à segurança: conceitos de identificação e classificação de ativos, vulnerabilidades, ameaças, probabilidades, impactos e alternativas de mitigação"]]},{"id":"SEG-2","c":"2","t":"Continuidade de negócios e gerenciamento de crises aplicados à segurança.","r":[["SI-02","Segurança Institucional","Continuidade de negócios e gerenciamento de crises aplicados à segurança"]]},{"id":"SEG-3","c":"3","t":"Prevenção de fraudes e delitos internos.","r":[["SI-03","Segurança Institucional","Prevenção de fraudes e delitos internos"]]},{"id":"SEG-4","c":"4","t":"Inteligência competitiva: métodos e técnicas aplicados à segurança corporativa.","r":[["SI-04","Segurança Institucional","Inteligência competitiva: métodos e técnicas aplicados à segurança corporativa"]]},{"id":"SEG-5","c":"5","t":"Segurança da informação e das comunicações: comportamento seguro do usuário; gestão de riscos de segurança da informação e comunicações; ameaças mais comuns no ambiente digital.","r":[["SI-05","Segurança Institucional","Segurança da informação e das comunicações: comportamento seguro do usuário; gestão de riscos de segurança da informação e comunicações; ameaças mais comuns no ambiente digital"]]}]}]};
+const edOf=pl=>pl&&pl.meta&&pl.meta.ed&&Array.isArray(pl.meta.ed.s)?pl.meta.ed:null;
+const edAll=ed=>ed.s.flatMap(s=>s.items);
+const edLab=it=>it.id.replace('-',' ');
+const edKids=(sec,it)=>sec.items.filter(x=>!x.p&&x.id.startsWith(it.id+'.'));
+const edTs=it=>(it.l||[]).map(topicById).filter(Boolean);
+function edSt(it){const ts=edTs(it),f=ts.filter(t=>t.st==='fin').length;return {st:ts.length&&f===ts.length?'fin':ts.some(t=>t.st!=='todo')?'ini':'todo',f,n:ts.length}}
+function edGroup(L){const x=L.map(edSt),f=x.filter(a=>a.st==='fin').length;return {st:L.length&&f===L.length?'fin':x.some(a=>a.st!=='todo')?'ini':'todo',f,n:L.length}}
+const edPill=a=>`<span class="stp st-${a.st}">${STNAME[a.st]}${a.n>1&&a.st!=='fin'?' '+a.f+'/'+a.n:''}</span>`;
+const edOthers=id=>C.plans.filter(p=>p.id!==C.active&&covers(DATA.plans[p.id],id));
+/* como o edital aparece: Constitucional e Administrativo separados, e o item de contratos fora de Orçamentária
+   (só a exibição muda; os itens, a numeração e os vínculos continuam os mesmos) */
+function edView(ed){
+  if(ed.k!=='bcb-tec-26')return ed.s;
+  return ed.s.flatMap(s=>{
+    if(s.id==='DCA')return [['DC','Noções de Direito Constitucional','Administrativo'],['DA','Noções de Direito Administrativo','Constitucional']].map(([id,n,o])=>({id,n,ql:s.q+' questões com '+o,items:s.items.filter(x=>x.id.startsWith(id+'-')).map(x=>Object.assign({},x,{g:''}))}));
+    if(s.id==='GOF')return [Object.assign({},s,{ql:s.q+' questões com Licitações',items:s.items.filter(x=>x.id!=='GOF-4')}),{id:'LIC',n:'Licitações e Contratos',ql:s.q+' questões com Orçamentária',items:s.items.filter(x=>x.id==='GOF-4').map(x=>Object.assign({},x,{g:'Item 4 de '+s.n}))}];
+    return [s];
+  });
+}
+function vEd(){
+  const ed=edOf(P),open=UI.edOpen||{},H=healthCtx();
+  const chip=id=>{const t=topicById(id);if(!t)return '';const sh=edOthers(id).length>0;return `<span class="edchip${sh?' sh':''}">${hDot(topicHealth(t,H))}${sh?'⇄ ':''}${esc(t.id)}</span>`};
+  const row=(sec,it)=>{const g=it.g?`<div class="edgrp">${esc(it.g)}</div>`:'';
+    if(it.p)return g+`<div class="edrow edoff edpar"><span class="tcid">${esc(it.c)}</span><span class="tx">${esc(it.t)}</span>${edPill(edGroup(edKids(sec,it)))}</div>`;
+    return g+`<button class="edrow edoff" data-act="editem" data-id="${esc(it.id)}"><span class="tcid">${esc(it.c)}</span><span class="tx">${esc(it.t)}<span class="edchips">${(it.l||[]).map(chip).join('')||'<span class="edchip">sem tópico</span>'}${it.sg?'<span class="edchip ask">confira o vínculo</span>':''}</span></span>${edPill(edSt(it))}</button>`};
+  const all=edAll(ed),leaf=all.filter(x=>!x.p),tot=edGroup(leaf),ask=all.filter(x=>x.sg).length;
+  return `<h2>Edital oficial</h2>
+  <p class="note">Texto do edital, sem resumo, com a numeração dele. Cada item aponta para os tópicos que você estuda; <b>⇄</b> marca o que também cai em outro edital e conta uma vez só. O item fica Estudado quando todos os tópicos dele estiverem. Toque num item para abrir ou mudar os vínculos.</p>
+  <p class="note"><b>${tot.f} de ${tot.n}</b> itens estudados${ask?` · <b>${ask}</b> com vínculo para conferir`:''}</p>
+  <div class="edtops">${edView(ed).map(sec=>{const a=edGroup(sec.items.filter(x=>!x.p)),k='ed:'+sec.id,n=sec.items.filter(x=>x.sg).length;
+    return `<details class="edtop" data-s="${esc(k)}" ${open[k]?'open':''}><summary><b>${esc(sec.n)}</b>${n?`<span class="edchip ask">${n} a conferir</span>`:''}<span class="leg">${sec.ql?sec.ql+' · ':sec.q?sec.q+' questões · ':''}${a.f}/${a.n}</span></summary><div class="edlist">${sec.items.map(it=>row(sec,it)).join('')}</div></details>`}).join('')}</div>`;
+}
+const edFind=id=>{const ed=edOf(P);return ed?edAll(ed).find(x=>x.id===id):null};
+function edModal(id){
+  const it=edFind(id);if(!it){closeModal();return}
+  UI.edItem=id;const ts=edTs(it);
+  const line=t=>{const o=edOthers(t.id);return `<div class="edln"><button class="edrow edoff" data-act="tpanel" data-id="${esc(t.id)}"><span class="tcid">${esc(t.id)}</span><span class="tx">${esc(t.t)}<small>${esc(t.s)}${o.length?' · ⇄ também em '+esc(o.map(p=>shortName(p.name)).join(', ')):''}</small></span><span class="stp st-${t.st}">${STNAME[t.st]}</span></button>${ts.length>1?`<button class="ico ink" data-act="edun" data-id="${esc(t.id)}" aria-label="Desligar ${esc(t.id)} deste item" title="Desligar deste item">✕</button>`:''}</div>`};
+  const sg=(it.sg||[]).map(topicById).filter(Boolean);
+  modal(`<div class="tags"><span class="tag id">${esc(edLab(it))}</span></div>
+  <h3 class="edtit">${esc(it.t)}</h3>
+  ${sg.length?`<div class="alert edask"><div class="tx"><b>Confira:</b> pode ser o mesmo assunto de ${sg.map(t=>`<b>${esc(t.id)}</b> (${esc(t.t)})`).join(' e ')}. Por enquanto ele conta separado.</div><div class="acts">${sg.map(t=>`<button class="btn sm" data-act="eduse" data-id="${esc(t.id)}">É o mesmo que ${esc(t.id)}</button>`).join('')}<button class="btn sm sec" data-act="edkeep">Deixar separado</button></div></div>`:''}
+  <p class="leg" style="margin:0 0 4px">Você estuda em:</p>
+  <div class="edlist edmod">${ts.map(line).join('')||'<div class="empty">Nenhum tópico ligado.</div>'}</div>
+  <label class="f">Ligar outro tópico</label>${tpk('edT',{ph:'Código (ex.: LIC-05) ou parte do nome',label:'Ligar outro tópico a este item'})}
+  <div class="row" style="margin-top:14px"><button class="btn ghost" data-act="mclose">Fechar</button></div>`,false,true);
+}
+/* a cobertura do concurso segue os vínculos; o código guardado é o número do item no edital */
+function edCov(drop){
+  const ed=edOf(P);if(!ed||!P.cov)return;const by={};
+  edAll(ed).forEach(it=>(it.l||[]).forEach(id=>{(by[id]=by[id]||[]).push(edLab(it))}));
+  (drop||[]).forEach(id=>{if(!by[id])delete P.cov[id]});
+  Object.keys(by).forEach(id=>{P.cov[id]=by[id].join(', ')});
+}
+function edLinks(fn,msg){
+  const it=edFind(UI.edItem);if(!it)return;const old=(it.l||[]).slice();fn(it);edCov(old.filter(x=>!it.l.includes(x)));save();render();edModal(it.id);if(msg)toast(msg);
+}
+/* tópico renumerado, reassociado ou excluído: os vínculos acompanham (map: antigo -> novo, ou null) */
+function edRemap(pl,map){
+  const ed=edOf(pl);if(!ed)return;const has=a=>Object.prototype.hasOwnProperty.call(map,a);
+  const f=L=>[...new Set(L.map(x=>has(x)?map[x]:x).filter(Boolean))];
+  edAll(ed).forEach(it=>{if(it.l&&it.l.some(has))it.l=f(it.l);if(it.sg&&it.sg.some(has)){it.sg=f(it.sg);if(!it.sg.length)delete it.sg}});
+}
+/* cria o concurso com o edital pronto, ligando ao que já existe no banco */
+function edAdd(){
+  const E=ED_PRE,S=ncSubjects(),usedC=new Set([...S.values()].map(s=>s.c)),usedP=new Set([...S.values()].map(s=>s.p));
+  const subjects=E.subs.map(([n,b,q,qj])=>{const ex=S.get(n)||{};let c=ex.c,p=ex.p;
+    if(!c){c=PALETTE.find(x=>!usedC.has(x))||PALETTE[usedC.size%PALETTE.length];usedC.add(c)}
+    if(!p){const w={'Letramento em Tecnologia':'LET','Cidadania':'CID','Segurança Institucional':'SI','Gestão Logística e Patrimonial':'GLP','Contabilidade Pública':'CASP'}[n]||fold(n).replace(/[^a-z]/g,'').slice(0,3).toUpperCase();let i=2;p=w;while(usedP.has(p))p=w+(i++);usedP.add(p)}
+    return clean({n,c,b,p,q:qj?null:q,qj,mode:ex.mode,u:ex.u,g:ex.g})});
+  createPlan(E.name,E.exam,'blank',{banca:E.banca,subjects,cov:{}});
+  const m=M();
+  m.sim={gN:'Conhecimentos Gerais',eN:'Conhecimentos Específicos',gT:30,eT:50,gW:1,eW:1.2,min:15,blocks:[{id:'G',n:'Conhecimentos Gerais',t:30,w:1,min:15},{id:'E',n:'Conhecimentos Específicos',t:50,w:1.2,min:30}]};
+  m.disc={items:[{n:'Redação',p:60}],min:30};
+  if(!P.cov)P.cov={};
+  const byTxt=new Map();P.topics.forEach(t=>{const k=normL(t.t);if(!byTxt.has(k))byTxt.set(k,t)});
+  const topic=ref=>{const [id,a,b]=ref,subj=a,text=b||a;
+    let t=id&&topicById(id);if(t&&normL(t.t)===normL(text))return t.id;
+    const x=byTxt.get(normL(text));if(x)return x.id;
+    if(t&&simRule(t.t,text)>=0.6)return t.id;
+    const nt=newTopic(subj,text);
+    if(id&&!topicById(id)){delete P.cov[nt.id];nt.id=id;P.cov[id]=1}
+    byTxt.set(normL(text),nt);return nt.id};
+  m.ed={k:E.k,s:E.s.map(sec=>({id:sec.id,n:sec.n,q:sec.q,items:sec.items.map(x=>{const it={id:x.id,c:x.c,t:x.t};if(x.g)it.g=x.g;if(x.p){it.p=1;return it}
+    it.l=[...new Set(x.r.map(topic))];
+    if(x.sg){const g=x.sg.map(([id,a,b])=>{const t=topicById(id);if(t&&normL(t.t)===normL(b))return id;const y=byTxt.get(normL(b));return y?y.id:''}).filter(y=>y&&!it.l.includes(y));if(g.length)it.sg=g}
+    return it})}))};
+  edCov();save();render();window.scrollTo(0,0);
+  toast('Edital '+E.name+' criado. Ele está aberto agora; o outro continua no seletor do topo.');
+}
+const edHas=k=>C.plans.some(p=>{const e=edOf(DATA.plans[p.id]);return e&&e.k===k});
+function edCard(){
+  if(!DATA||edHas(ED_PRE.k))return '';
+  return `<div class="alert info edpre"><div class="tx"><b>Edital pronto: ${esc(ED_PRE.name)} 2026 (FGV)</b><br>Texto completo do PDF, ligado aos tópicos que você já tem. O que você estuda conta uma vez só.</div><div class="acts"><button class="btn sm" data-act="edadd">Adicionar edital</button></div></div>`;
 }
 
 function edTopics(){
@@ -3096,9 +3227,9 @@ function vSims(){
   const last=sims[sims.length-1],sl=last?simStat(last):null;
   const mode=UI.smMode==='m'?'m':'b';
   const cuts=B.filter(b=>b.min!=null).map(b=>`${esc(b.n)}: mínimo ${fp(b.min)} de ${fp(b.t*b.w)} pontos`);
-  const subjBy=id=>subjects().filter(sb=>sb.q>0&&blkFor(sb.b).id===id);
+  const subjBy=id=>subjects().filter(sb=>qLead(sb)===sb&&sb.q>0&&blkFor(sb.b).id===id);
   const blkIn=B.map(b=>`<label class="fld"><span>Acertos · ${esc(b.n)} (de ${b.t})</span><input type="number" min="0" max="${b.t}" id="smB_${esc(b.id)}" style="width:170px"></label>`).join('');
-  const matIn=`<div style="flex:1 1 100%"><table id="smTbl"><thead><tr><th>Matéria</th><th class="num">Questões</th><th class="num">Acertos</th></tr></thead><tbody>${B.map(b=>{const L=subjBy(b.id);if(!L.length)return `<tr class="tot"><td colspan="3"><b>${esc(b.n)}</b> · nenhuma matéria deste bloco tem "Questões na prova" na aba <a href="#edital">Edital e matérias</a></td></tr>`;const qs=L.reduce((a,x)=>a+x.q,0);return `<tr class="tot"><td colspan="3"><b>${esc(b.n)}</b> · ${b.t} questões<span class="note smsum" data-b="${esc(b.id)}"> · acertos 0 · questões lançadas ${qs}${qs!==b.t?' (o bloco tem '+b.t+')':''}</span></td></tr>`+L.map(sb=>{const i=subjects().indexOf(sb);return `<tr><td>${subjTag(sb.n)}</td><td class="num"><input type="number" min="0" value="${sb.q}" data-sq="${i}" style="width:80px"></td><td class="num"><input type="number" min="0" data-sc="${i}" data-blk="${esc(b.id)}" style="width:80px"></td></tr>`}).join('')}).join('')}</tbody></table></div>`;
+  const matIn=`<div style="flex:1 1 100%"><table id="smTbl"><thead><tr><th>Matéria</th><th class="num">Questões</th><th class="num">Acertos</th></tr></thead><tbody>${B.map(b=>{const L=subjBy(b.id);if(!L.length)return `<tr class="tot"><td colspan="3"><b>${esc(b.n)}</b> · nenhuma matéria deste bloco tem "Questões na prova" na aba <a href="#edital">Edital e matérias</a></td></tr>`;const qs=L.reduce((a,x)=>a+x.q,0);return `<tr class="tot"><td colspan="3"><b>${esc(b.n)}</b> · ${b.t} questões<span class="note smsum" data-b="${esc(b.id)}"> · acertos 0 · questões lançadas ${qs}${qs!==b.t?' (o bloco tem '+b.t+')':''}</span></td></tr>`+L.map(sb=>{const i=subjects().indexOf(sb);return `<tr><td>${qMates(sb).map(x=>subjTag(x.n)).join(' ')}</td><td class="num"><input type="number" min="0" value="${sb.q}" data-sq="${i}" style="width:80px"></td><td class="num"><input type="number" min="0" data-sc="${i}" data-blk="${esc(b.id)}" style="width:80px"></td></tr>`}).join('')}).join('')}</tbody></table></div>`;
   const dCell=s=>s.dp!=null?`<span class="st ${dMin==null?'':s.dp>=dMin?'g':'r'}">${fp(s.dp)}${dMax?' / '+fp(dMax):''}${dMin!=null&&s.dp<dMin?' · eliminado':''}</span>`:(s.r!=null&&s.r!==''?s.r:'—');
   const blkCell=r=>`<span class="${r.ok?'':'st r'}">${fp(r.pts)}${r.mn!=null?' / '+fp(r.mn):''}</span> <span class="note">(${r.h}/${r.b.t})</span>`;
   return `<h1>Simulados</h1>
@@ -3341,9 +3472,9 @@ function subjAcc(s){const since=addDays(today(),-56);const LG=allLogs();let ls=L
 function prioRows(){
   const W=simW(),t=today();const LG=allLogs();const WK=weakBy();
   const rows=subjects().map(sb=>{const a=subjAcc(sb.n);const last=LG.filter(l=>l.s===sb.n).map(l=>l.d).sort().pop();const days=last?diffDays(last,t):null;
-    const bw=+blkFor(sb.b).w||0;const qv=sb.q||0;const miss=P.errs.filter(x=>x.s===sb.n&&x.miss).length;const pend=ET().filter(x=>x.s===sb.n&&x.st!=='fin').length;
+    const bw=+blkFor(sb.b).w||0;const qv=qEff(sb);const miss=P.errs.filter(x=>x.s===sb.n&&x.miss).length;const pend=ET().filter(x=>x.s===sb.n&&x.st!=='fin').length;
     const gap=a?Math.max(0,0.85-a.p):0.5;const wk=WK[sb.n]||{fg:0,fr:0};const score=(qv||1)*bw/W*gap*10*(1+Math.min(days==null?21:days,21)/21)+miss*0.15+(a?0:0.3)+Math.min(6,wk.fg)*0.12+Math.min(6,wk.fr)*0.15;
-    const why=[];if(qv)why.push(`${qv} questões na prova (peso ${bw})`);why.push(a?`${Math.round(a.p*100)}% de acertos (${a.c}/${a.q})`:'nenhuma questão registrada');if(days!=null)why.push(days===0?'estudada hoje':days===1?'estudada ontem':days+' dias sem estudar');else why.push('nunca estudada');if(miss)why.push(miss+' erros que se repetiram');if(wk.fg||wk.fr)why.push(weakTxt(wk));if(pend&&sb.mode!=='livre')why.push(pend+' tópicos ainda por estudar');
+    const why=[];if(qv)why.push(`${qTxt(sb).replace(/^(\d+)/,'$1 questões na prova')} (peso ${bw})`);why.push(a?`${Math.round(a.p*100)}% de acertos (${a.c}/${a.q})`:'nenhuma questão registrada');if(days!=null)why.push(days===0?'estudada hoje':days===1?'estudada ontem':days+' dias sem estudar');else why.push('nunca estudada');if(miss)why.push(miss+' erros que se repetiram');if(wk.fg||wk.fr)why.push(weakTxt(wk));if(pend&&sb.mode!=='livre')why.push(pend+' tópicos ainda por estudar');
     return {sb,score,why}}).sort((x,y)=>y.score-x.score).slice(0,5);
   return rows;
 }
@@ -3355,14 +3486,14 @@ function priorities(){
   ${rows.map((r,i)=>`<div class="rvrow"><b style="font-family:var(--fd);font-size:20px;width:22px">${i+1}</b>${subjTag(r.sb.n)}<div class="tx">${r.why.join(' · ')}</div></div>`).join('')}`;
 }
 function scoreSection(){
-  const c=M().sim,subs=subjects();const withQ=subs.filter(x=>x.q>0);
+  const c=M().sim,withQ=qRows();
   if(!withQ.length)return `<h2>Nota estimada na prova</h2><p class="note">Para estimar sua nota, informe quantas questões de cada matéria caem na prova, na coluna "Questões na prova" da aba <a href="#edital">Edital e matérias</a>. Nas provas recentes da FCC para TRT: 10 de Português e 5 de cada uma das outras Gerais.</p>`;
   const B=simBlocks(c),W=simW(),tm=totMin(c);
   const bl={};B.forEach(b=>{bl[b.id]={n:b.n,T:+b.t||0,w:+b.w||0,mn:b.min==null?null:+b.min,exp:0,qs:0,rows:[]}});
-  withQ.forEach(sb=>{const k=blkFor(sb.b).id;const a=subjAcc(sb.n);const exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].qs+=sb.q;bl[k].rows.push({sb,a,exp})});
+  withQ.forEach(({sb,a})=>{const k=blkFor(sb.b).id;const exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].qs+=sb.q;bl[k].rows.push({sb,a,exp})});
   const nb=k=>bl[k].T?Math.min(10,bl[k].exp/bl[k].T*10):0;const nota=B.reduce((a,b)=>a+bl[b.id].w*nb(b.id),0)/W;
   const fmt=v=>v.toFixed(2).replace('.',',');
-  const block=k=>{const X=bl[k];if(!X.rows.length)return '';return `<tr class="tot"><td colspan="6"><b>${esc(X.n)}</b> · ${X.T} questões · peso ${X.w}</td></tr>${X.rows.map(r=>{const pts=X.T?r.exp/X.T*10*X.w/W:0;return `<tr><td>${subjTag(r.sb.n)}</td><td class="num">${r.sb.q}</td><td>${r.a?pf(r.a.p*100)+' <span class="note">('+r.a.c+'/'+r.a.q+' · '+r.a.win+')</span>':'<span class="st r">sem dados = 0</span>'}${r.a?baseTag(r.a.q):''}</td><td class="num">${fmt(r.exp)}</td><td class="num">${fmt(pts)}</td><td class="num hidem">${fmt(X.T?r.sb.q/X.T*10*X.w/W:0)}</td></tr>`}).join('')}
+  const block=k=>{const X=bl[k];if(!X.rows.length)return '';return `<tr class="tot"><td colspan="6"><b>${esc(X.n)}</b> · ${X.T} questões · peso ${X.w}</td></tr>${X.rows.map(r=>{const pts=X.T?r.exp/X.T*10*X.w/W:0;return `<tr><td>${r.sb.names.map(subjTag).join(' ')}</td><td class="num">${r.sb.q}</td><td>${r.a?pf(r.a.p*100)+' <span class="note">('+r.a.c+'/'+r.a.q+' · '+r.a.win+')</span>':'<span class="st r">sem dados = 0</span>'}${r.a?baseTag(r.a.q):''}</td><td class="num">${fmt(r.exp)}</td><td class="num">${fmt(pts)}</td><td class="num hidem">${fmt(X.T?r.sb.q/X.T*10*X.w/W:0)}</td></tr>`}).join('')}
     <tr><td><b>Subtotal</b></td><td class="num">${X.qs}${X.qs!==X.T?` <span class="st y" title="Deveria somar ${X.T}">≠ ${X.T}</span>`:''}</td><td></td><td class="num"><b>${fmt(X.exp)}</b></td><td class="num"><b>${fmt(nb(k)*X.w/W)}</b></td><td class="num hidem">${fmt(10*X.w/W)}</td></tr>`};
   const sumExp=B.reduce((a,b)=>a+bl[b.id].exp,0),sumT=B.reduce((a,b)=>a+bl[b.id].T,0);
   return `<h2>Nota estimada na prova</h2>
@@ -3488,7 +3619,7 @@ function rvItems(){
   return out;
 }
 const pauseOn=d=>{d=d||today();return (C.pauses||[]).find(p=>p&&p.a<=d&&d<=p.b)||null};
-function subjW(s){const sb=subjects().find(x=>x.n===s);if(!sb)return 1;return (sb.q||1)*(+blkFor(sb.b).w||1)}
+function subjW(s){const sb=subjects().find(x=>x.n===s);if(!sb)return 1;return (qEff(sb)||1)*(+blkFor(sb.b).w||1)}
 const lastMiss=it=>{const h=(it.x.rv&&it.x.rv.h)||[];return h.length?h[h.length-1].g===0:!!it.x.miss};
 /* prioridade: errou de novo › maior peso na prova › mais atrasado › mais difícil (menor facilidade) */
 function rvSort(L){const W={};const w=s=>W[s]!=null?W[s]:(W[s]=subjW(s));return L.sort((a,b)=>(lastMiss(b)-lastMiss(a))||(w(b.s)-w(a.s))||(a.x.rv.n<b.x.rv.n?-1:a.x.rv.n>b.x.rv.n?1:0)||((+a.x.rv.ez||2.5)-(+b.x.rv.ez||2.5)))}
@@ -3865,6 +3996,7 @@ function topicPanel(id){
   const nf=e.n+k.n,dueF=e.due+k.due;
   modal(`<div class="tags">${subjTag(tp.s)}<span class="tag id">${esc(tp.id)}</span><button class="tag imp ${tp.imp}" data-act="imp" data-id="${esc(tp.id)}" data-pan="1" title="Mudar importância">${tp.imp}</button>${vqTag(tp)}</div>
   <h3>${esc(tp.t)}</h3>
+  ${edOf(P)?edAll(edOf(P)).filter(x=>(x.l||[]).includes(id)).map(x=>`<p class="note edcita"><b>No edital, ${esc(edLab(x))}:</b> ${esc(x.t)}</p>`).join(''):''}
   <div class="tphealth">${hDot(h)}<span><b>${h.l}</b>${h.why.length?' · '+esc(h.why.join(' · ')):''}</span></div>
   <div class="tpgrid">
     ${tile('Situação',sit,(tp.done?'desde '+br(tp.done):sit===STNAME[tp.st]?'':STNAME[tp.st])+(tp.vq&&tp.st==='todo'?' · visto em questão em '+br(tp.vq):''))}
@@ -4060,7 +4192,7 @@ function concursosBox(){
   return `<h2>Seus concursos</h2>
   <p class="note">${many?'Tudo o que você estuda fica num banco comum: tópicos, revisões, erros, fichas e sessões de estudo. Cada concurso é um edital que aponta para esse banco, com banca, data, pesos e a lista de tópicos que cobra. Trocar o concurso ativo (aqui ou no seletor do topo) não apaga nem muda nada: só mudam o ciclo, os pesos, as prioridades e a reta final.':'Vai fazer outro concurso com matérias parecidas? Crie um concurso novo e cole o edital: o app casa os tópicos com o que você já estudou, e as revisões, os erros e as fichas passam a valer para os dois.'}</p>
   <table class="stk"><thead><tr><th>Concurso</th><th>Banca</th><th>Prova</th><th>Edital já estudado</th><th class="num hidem">Erros · fichas</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="row" style="margin-top:12px"><button class="btn" data-act="newplan">＋ Novo concurso</button></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="newplan">＋ Novo concurso ou importar edital</button></div>
   ${subs}`;
 }
 /* C2: casar os tópicos de um edital novo com o banco (código, nome, busca sem acento), com confirmação um a um */
@@ -4076,17 +4208,57 @@ function ncParse(txt){
 function ncSubjects(){const S=new Map();Object.values(DATA.plans).forEach(pl=>((pl.meta&&pl.meta.subjects)||[]).forEach(s=>{if(!S.has(s.n))S.set(s.n,s)}));DATA.bank.topics.forEach(t=>{if(t.s&&!S.has(t.s))S.set(t.s,{n:t.s,c:color(t.s)})});return S}
 function ncMatchSubj(n,S){const f=fold(n).trim();for(const [k,s] of S){if(fold(k).trim()===f||(s.g&&fold(s.g).trim()===f))return k}
   let best='',bs=0;for(const k of S.keys()){const v=simRule(k,n);if(v>bs){bs=v;best=k}}return bs>=0.6?best:''}
-function ncMatchTopic(it,subj,used){
-  const B=DATA.bank.topics;if(it.code){const t=B.find(x=>x.id===it.code);if(t&&normL(t.t).split(' ').some(w=>w.length>3&&normL(it.t).includes(w)))return [t.id,'código']}
+function ncMatchTopic(it,subj,used,pref){
+  /* pref: tópicos que já estão em outro edital têm preferência, para não contar o estudo em dobro */
+  const B=pref?DATA.bank.topics.slice().sort((a,b)=>pref.has(b.id)-pref.has(a.id)):DATA.bank.topics;if(it.code){const t=B.find(x=>x.id===it.code);if(t&&normL(t.t).split(' ').some(w=>w.length>3&&normL(it.t).includes(w)))return [t.id,'código']}
   const f=normL(it.t);let t=B.find(x=>!used.has(x.id)&&normL(x.t)===f&&(!subj||x.s===subj))||B.find(x=>!used.has(x.id)&&normL(x.t)===f);if(t)return [t.id,'nome'];
   const wd=s=>new Set(normL(s).split(/[^a-z0-9]+/).filter(x=>x.length>3)),W1=wd(it.t);if(W1.size<2)return ['',''];
-  let best=null,bs=0;B.forEach(x=>{if(used.has(x.id))return;const W2=wd(x.t);let com=0;W1.forEach(w=>{if(W2.has(w))com++});if(com<2)return;let v=simRule(x.t,it.t);if(subj&&x.s===subj)v+=0.08;if(v>bs){bs=v;best=x}});
+  let best=null,bs=0;B.forEach(x=>{if(used.has(x.id))return;const W2=wd(x.t);let com=0;W1.forEach(w=>{if(W2.has(w))com++});if(com<2)return;let v=simRule(x.t,it.t);if(subj&&x.s===subj)v+=0.08;if(pref&&pref.has(x.id))v+=0.05;if(v>bs){bs=v;best=x}});
   return best&&bs>=0.62?[best.id,'busca']:['',''];
 }
+/* importar guardando o texto: aceita o que vem direto do PDF ("MATÉRIA: 1. ... 2 ...") ou um tópico por linha */
+const edTitle=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\-–(])([a-zà-ú])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E|Em|À|Ao|Na|No) /g,m=>m.toLowerCase()):s;
+function edSplit(lines){
+  const all=lines.join('\n'),start=all.match(/^(1(?:\.\d{1,2})*)[.)]?\s+/);
+  /* com "=>" no texto, vale um tópico por linha */
+  if(!start||/=>/.test(all))return lines.map(l=>{const m=l.match(/^(\d{1,2}(?:\.\d{1,2})*)[.)]?\s+(.+)$/);return m?{num:m[1],t:m[2]}:{num:'',t:l.replace(/^[-•*]\s*/,'')}});
+  /* numerado: procura o próximo número esperado (subitem, irmão ou o seguinte de um nível acima) */
+  const out=[];let cur=start[1],from=start[0].length;
+  for(;;){
+    const P0=cur.split('.').map(Number),cands=[cur+'.1'];for(let i=P0.length-1;i>=0;i--){cands.push(P0.slice(0,i).concat(P0[i]+1).join('.'),P0.slice(0,i).concat(P0[i]+2).join('.'))}
+    let best=null;cands.forEach(c=>{const re=new RegExp('(?:[.;:)\\]]\\s+|\\n)('+c.replace(/\./g,'\\.')+')[.)]?\\s+(?=[A-ZÀ-Ú0-9“"(])','g');re.lastIndex=Math.max(0,from-1);const m=re.exec(all);
+      if(m){const at=m.index+m[0].indexOf(m[1]);if(!best||at<best.at)best={at,end:m.index+m[0].length,num:c}}});
+    out.push({num:cur,t:all.slice(from,best?best.at:all.length).replace(/\s+/g,' ').trim()});
+    if(!best)break;cur=best.num;from=best.end;
+  }
+  return out;
+}
+function ncParseEd(txt){
+  const secs=[];let cur=null;const start=n=>{cur={n:edTitle(n.replace(/:$/,'').trim()),lines:[]};secs.push(cur)};
+  String(txt||'').replace(/\r/g,'').split('\n').forEach(ln=>{ln=ln.trim();if(!ln||/^(M[ÓO]DULO|ANEXO)\b/i.test(ln))return;
+    if(ln.startsWith('#')){const n=ln.replace(/^#+/,'').trim();if(n)start(n);return}
+    const m=ln.match(/^([^\d:#][^:.;]{3,80}):\s*(1(?:\.1)?[.)]?\s+.*)$/)||ln.match(/^([A-ZÀ-Ú][A-ZÀ-Ú ,\-–()]{4,}):\s*(.*)$/);
+    if(m){start(m[1]);if(m[2])cur.lines.push(m[2]);return}
+    if(/^[A-ZÀ-Ú][A-ZÀ-Ú ,\-–]{7,}:?$/.test(ln)){start(ln);return}
+    if(!cur)start('Sem matéria');cur.lines.push(ln)});
+  return secs.map(s=>{const items=edSplit(s.lines).map(it=>{let t=it.t,links=[],code='';
+      const lk=t.match(/\s*=>\s*([A-Za-z]{2,6}-\d{1,3}(?:\s*,\s*[A-Za-z]{2,6}-\d{1,3})*)\s*$/);if(lk){links=lk[1].toUpperCase().split(/\s*,\s*/);t=t.slice(0,lk.index)}
+      const c=t.match(/^([A-Z]{2,6}-\d{1,3})\s*[·:.–-]?\s+(.+)$/);if(c){code=c[1];t=c[2]}
+      return {t:t.trim(),num:it.num,code,links}}).filter(x=>x.t);
+    items.forEach(x=>{if(x.num&&items.some(y=>y.num.startsWith(x.num+'.')))x.p=1});
+    return {n:s.n,items}}).filter(s=>s.items.length);
+}
 function ncStart(o){
-  const S=ncSubjects(),secs=ncParse(o.text);if(!secs.length){toast('Não achei tópicos. Comece com uma linha # Nome da matéria.');return}
+  const S=ncSubjects(),secs=o.ed?ncParseEd(o.text):ncParse(o.text);if(!secs.length){toast('Não achei tópicos. Comece com uma linha # Nome da matéria.');return}
   const used=new Set(),rows=[];
-  secs.forEach((s,si)=>{s.map=ncMatchSubj(s.n,S);s.items.forEach(it=>{const [id,how]=ncMatchTopic(it,s.map,used);if(id)used.add(id);rows.push({si,t:it.t,code:it.code,id,how,on:!!id})})});
+  const pref=o.ed?new Set(DATA.bank.topics.filter(t=>Object.values(DATA.plans).some(pl=>covers(pl,t.id))).map(t=>t.id)):null;
+  secs.forEach((s,si)=>{s.map=ncMatchSubj(s.n,S);s.items.forEach((it,k)=>{if(it.p)return;const L=(it.links||[]).filter(x=>topicById(x));
+    /* no edital importado, vários itens podem apontar para o mesmo tópico */
+    const [id,how]=L.length?[L[0],'arquivo']:ncMatchTopic(it,s.map,o.ed?new Set():used,pref);if(id&&!o.ed)used.add(id);rows.push({si,k,t:it.t,code:o.ed?it.num||it.code:it.code,id,how,on:!!id,more:L.slice(1)})})});
+  if(!rows.length){toast('Não achei tópicos nesse texto.');return}
+  /* nome diferente para a mesma matéria: usa a matéria onde caíram os tópicos ligados */
+  if(o.ed)secs.forEach((s,si)=>{if(s.map)return;const n={};rows.forEach(r=>{const t=r.si===si&&r.on&&topicById(r.id);if(t)n[t.s]=(n[t.s]||0)+1});
+    const top=Object.entries(n).sort((a,b)=>b[1]-a[1])[0],tot=rows.filter(r=>r.si===si).length;if(top&&top[1]>=Math.max(2,tot*.4))s.map=top[0]});
   UI.nc=Object.assign(o,{secs,rows,f:''});ncModal();
 }
 function ncCalc(){
@@ -4102,7 +4274,7 @@ function ncModal(){
   const subjOpts=s=>`<option value="">Matéria nova: ${esc(s.n)}</option>`+[...S.keys()].sort((a,b)=>a.localeCompare(b,'pt')).map(k=>`<option value="${esc(k)}" ${s.map===k?'selected':''}>${esc(k)}</option>`).join('');
   const row=([r,i])=>{const t=r.id&&topicById(r.id);const hs=t?topicHealth(t,UI._ncH||(UI._ncH=healthCtx())):null;
     return `<div class="rarow ncrow"><input type="checkbox" data-act="ncon" data-i="${i}" ${r.on&&r.id?'checked':''} ${r.id?'':'disabled'} aria-label="Ligar este tópico ao que já estudei"><div class="tx">${r.code?`<span class="tcid">${esc(r.code)}</span> `:''}${esc(r.t)}<small>${esc(N.secs[r.si].n)}</small></div><div class="raarrow" aria-hidden="true">→</div>
-    <div class="tx">${t?`${hDot(hs,t.id)} <span class="tcid">${esc(t.id)}</span> ${esc(t.t)}<small>casou por ${r.how}${r.how==='busca'?' (confira)':''} · ${esc(t.s)}${isObj(t.rv)?' · revisado '+(t.rv.c||0)+'x':''}</small>`:`<span class="st n">tópico novo</span><small>entra no banco como tópico novo</small>`}</div>
+    <div class="tx">${t?`${hDot(hs,t.id)} <span class="tcid">${esc(t.id)}</span> ${esc(t.t)}<small>${r.more&&r.more.length?'e também '+esc(r.more.join(', '))+' · ':''}casou por ${r.how}${r.how==='busca'?' (confira)':''} · ${esc(t.s)}${isObj(t.rv)?' · revisado '+(t.rv.c||0)+'x':''}</small>`:`<span class="st n">tópico novo</span><small>entra no banco como tópico novo</small>`}</div>
     <div class="nctr">${tpk('ncT'+i,{ph:'Trocar: código ou nome',label:'Trocar o tópico do banco para: '+r.t})}${r.id?`<button class="ico ink" data-act="ncclear" data-i="${i}" title="Marcar como tópico novo">✕</button>`:''}</div></div>`};
   modal(`<h3>Novo concurso: ${esc(N.name)}${N.banca?' ('+esc(N.banca)+')':''}</h3>
   <p class="note" style="font-size:14px"><b>${c.n} tópicos</b> em ${N.secs.length} ${N.secs.length>1?'matérias':'matéria'}. O app procurou cada um no que você já estudou (pelo código, pelo nome e pela busca sem acento). Confira: só o que estiver marcado é ligado; o resto entra como tópico novo. Nada é apagado.</p>
@@ -4123,9 +4295,27 @@ function ncCreate(){
     const c=PALETTE.find(x=>!usedC.has(x))||PALETTE[subjects.length%PALETTE.length];usedC.add(c);
     const pre=fold(name).replace(/[^a-z ]/g,' ').split(/\s+/).filter(w=>w&&!['de','da','do','das','dos','e'].includes(w));let p=(pre.length>1?pre.map(w=>w[0]).join(''):(pre[0]||'mat').slice(0,3)).toUpperCase().slice(0,4)||'MAT';
     const taken=new Set([...S.values()].map(x=>x.p).concat(subjects.map(x=>x.p)));let q=p,i=2;while(taken.has(q))q=p+(i++);subjects.push({n:name,c,b:'G',p:q})});
+  if(N.ed){edFromImport(N,subjects);return}
   const cov={},newTopics=[];
   N.rows.forEach(r=>{const subj=N.secs[r.si].map||N.secs[r.si].n;if(r.on&&r.id)cov[r.id]=r.code||1;else newTopics.push({s:subj,t:r.t,code:r.code})});
   UI.nc=null;UI._ncH=null;createPlan(N.name,N.exam,'blank',{banca:N.banca,exK:N.exK,subjects,cov,newTopics});
+}
+/* cria o concurso com o edital importado: texto e numeração como vieram, ligados aos tópicos confirmados */
+function edFromImport(N,subjects){
+  UI.nc=null;UI._ncH=null;createPlan(N.name,N.exam,'blank',{banca:N.banca,exK:N.exK,subjects,cov:{}});if(!P.cov)P.cov={};
+  const abbr=new Set(),used=new Set(),byTxt=new Map();P.topics.forEach(t=>{const k=normL(t.t);if(!byTxt.has(k))byTxt.set(k,t)});
+  const s=N.secs.map((sec,si)=>{
+    const w=fold(sec.n).replace(/[^a-z ]/g,' ').split(/\s+/).filter(x=>x&&!['de','da','do','das','dos','e','nocoes'].includes(x));
+    const base=((w.length>1?w.map(x=>x[0]).join(''):(w[0]||'mat').slice(0,3)).toUpperCase().slice(0,4))||'MAT';let a=base,i=2;while(abbr.has(a))a=base+(i++);abbr.add(a);
+    const subj=sec.map||sec.n;
+    return {id:a,n:sec.n,items:sec.items.map((x,k)=>{let id=a+'-'+(x.num||k+1);while(used.has(id))id+='b';used.add(id);
+      const it={id,c:x.num||'',t:x.t};if(x.p){it.p=1;return it}
+      const r=N.rows.find(z=>z.si===si&&z.k===k);
+      if(r&&r.on&&r.id)it.l=[...new Set([r.id].concat(r.more||[]))];
+      else{let t=byTxt.get(normL(x.t));if(!t){t=newTopic(subj,x.t);if(x.code&&!topicById(x.code)){delete P.cov[t.id];t.id=x.code;P.cov[t.id]=1}byTxt.set(normL(x.t),t)}it.l=[t.id]}
+      return it})}});
+  M().ed={k:'imp-'+C.active,s};edCov();save();render();window.scrollTo(0,0);
+  toast('Edital importado. Confira os vínculos em Edital oficial; os outros editais continuam no seletor do topo.');
 }
 function ncNovoTxt(){const N=UI.nc;const by={};N.rows.forEach(r=>{if(r.on&&r.id)return;const s=N.secs[r.si].map||N.secs[r.si].n;(by[s]=by[s]||[]).push((r.code?r.code+' ':'')+r.t)});return Object.keys(by).map(s=>'# '+s+'\n'+by[s].join('\n')).join('\n\n')+'\n'}
 /* a mudança para o banco comum: explicada uma vez em cada aparelho */
@@ -4146,7 +4336,7 @@ function subjRefs(a,b){
     (m.sims||[]).forEach(x=>{if(x&&isObj(x.m)&&x.m[a]){const o=x.m[b];x.m[b]=o?{q:(+o.q||0)+(+x.m[a].q||0),c:(+o.c||0)+(+x.m[a].c||0)}:x.m[a];delete x.m[a]}})});
   if(T.subj===a||T.rvS===a){if(T.subj===a)T.subj=b;if(T.rvS===a)T.rvS=b;saveT()}
 }
-function subjRenameOthers(a,b){Object.keys(DATA.plans).forEach(pid=>{if(pid===C.active)return;const pl=DATA.plans[pid],m=pl.meta;if(!m)return;const L=m.subjects||[];const A=L.find(x=>x.n===a);if(!A)return;const Bx=L.find(x=>x.n===b);if(Bx){if(A.q)Bx.q=(Bx.q||0)+A.q;m.subjects=L.filter(x=>x!==A)}else A.n=b;
+function subjRenameOthers(a,b){Object.keys(DATA.plans).forEach(pid=>{if(pid===C.active)return;const pl=DATA.plans[pid],m=pl.meta;if(!m)return;const L=m.subjects||[];const A=L.find(x=>x.n===a);if(!A)return;const Bx=L.find(x=>x.n===b);if(Bx){qMerge(L,A,Bx);m.subjects=L.filter(x=>x!==A)}else{L.forEach(x=>{if(x.qj===a)x.qj=b});A.n=b}
   (m.cycle||[]).forEach(x=>{if(x.s===a)x.s=b});Object.keys(m.grid||{}).forEach(k=>{m.grid[k]=[...new Set((m.grid[k]||[]).map(x=>x===a?b:x))]});if(m.dailySubj===a)m.dailySubj=b;((m.phases||{}).list||[]).forEach(ph=>(ph.items||[]).forEach(x=>{if(x.s===a)x.s=b}));(pl.sched||[]).forEach(x=>{if(x.s===a)x.s=b});if(m.rot&&Array.isArray(m.rot.subs))m.rot.subs=m.rot.subs.map(x=>x===a?b:x)})}
 
 /* ---- página Revisões ---- */
@@ -4296,7 +4486,7 @@ function raMove(a,b,del){
   if(isObj(A.rv)){if(!isObj(B.rv))B.rv=A.rv;else{const keep=(A.rv.c||0)>(B.rv.c||0)?A.rv:B.rv;keep.h=(A.rv.h||[]).concat(B.rv.h||[]).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0).slice(-20);keep.c=(A.rv.c||0)+(B.rv.c||0);B.rv=keep}}
   if(A.st==='fin'&&B.st!=='fin'){B.st='fin';B.done=A.done||today()}else if(B.st==='todo'&&A.st!=='todo')B.st=A.st;
   if(!B.u&&A.u)B.u=A.u;if(A.obs&&!B.obs)B.obs=A.obs;
-  Object.values(DATA.plans).forEach(pl=>{if(pl.cov&&pl.cov[a]){pl.cov[b]=1;if(del)delete pl.cov[a]}});
+  Object.values(DATA.plans).forEach(pl=>{if(pl.cov&&pl.cov[a]){pl.cov[b]=pl.cov[b]||pl.cov[a];if(del)delete pl.cov[a]}edRemap(pl,{[a]:b})});
   if(del)P.topics=P.topics.filter(t=>t!==A);else delete A.rv;
   return 1;
 }
@@ -4421,6 +4611,7 @@ function tpkOn(id,t){
   if(id==='erT'){const s=$('#erS');if(s&&subjNames().includes(t.s)){s.value=t.s;UI.erS=t.s}UI.erDraft=Object.assign(UI.erDraft||{},{erT:t.id,erTQ:t.id+' · '+t.t,erS:t.s});UI.erRepNo='';const r=$('#erRep');if(r)r.innerHTML=repWarn(t.id)}
   else if(id==='erF'){UI.erTid=t.id;UI.erTxt='';UI.erSubj='';UI.erLim=0;render()}
   else if(id==='eeT'){const s=$('#eeS');if(s&&subjNames().includes(t.s))s.value=t.s}
+  else if(id==='edT')edLinks(it=>{if(!it.l.includes(t.id))it.l.push(t.id);if(it.sg){it.sg=it.sg.filter(x=>x!==t.id);if(!it.sg.length)delete it.sg}},t.id+' ligado a este item.');
   else if(/^ncT\d+$/.test(id)){const r=UI.nc&&UI.nc.rows[+id.slice(3)];if(r){r.id=t.id;r.how='escolha sua';r.on=true;ncModal()}}
   else if(/^imT\d+$/.test(id)){const it=UI.imp&&UI.imp.items[+id.slice(3)];if(it){it.tid=t.id;it.act='';it.tgt='';it.sel=true;impEval(it);impPaint()}}
 }
@@ -4787,7 +4978,7 @@ function edsData(){
   const S=UI.eds,all=ET(),names=subjNames().filter(s=>all.some(t=>t.s===s));
   all.forEach(t=>{if(!names.includes(t.s))names.push(t.s)});
   if(S.k==='s'&&!names.includes(S.s))S.s=names[0]||'';
-  const subs=(S.k==='s'?[S.s]:names).map(n=>{const sb=subjects().find(x=>x.n===n)||{};return {n,c:color(n),b:sb.b||'O',q:+sb.q||0,t:ordTopics(all.filter(t=>t.s===n))}}).filter(x=>x.t.length);
+  const subs=(S.k==='s'?[S.s]:names).map(n=>{const sb=subjects().find(x=>x.n===n)||{};return {n,c:color(n),b:sb.b||'O',q:sb.n?qTot(sb):0,qc:sb.n?qMates(sb).filter(x=>x!==sb).map(x=>x.n).join(' e '):'',t:ordTopics(all.filter(t=>t.s===n))}}).filter(x=>x.t.length);
   const ord=['G','E','O'];subs.sort((a,b)=>ord.indexOf(a.b)-ord.indexOf(b.b));
   const plan=(C.plans.find(p=>p.id===C.active)||{}).name||'Meu edital';
   const banca=M().banca||bancaOf(C.active)||'';
@@ -4796,10 +4987,10 @@ function edsData(){
   return {S,subs,plan,chips,tot,fin,names};
 }
 const edsBlockName=(d,x,i)=>new Set(d.subs.map(y=>y.b)).size>1&&(!i||d.subs[i-1].b!==x.b)?blkName(x.b):'';
-const edsQ=x=>x.q?x.q+(x.q>1?' questões':' questão')+' na prova':'';
+const edsQ=x=>x.q?x.q+(x.q>1?' questões':' questão')+' na prova'+(x.qc?', junto com '+x.qc:''):'';
 function edsDoc(d){
   const pr=d.S.p;
-  const sum=d.subs.length>1?`<div class="esum">${d.subs.map(x=>`<div style="border-left-color:${esc(x.c)}"><b>${esc(x.n)}</b><i>${x.t.length} ${x.t.length>1?'tópicos':'tópico'}${x.q?' · '+x.q+' '+(x.q>1?'questões':'questão'):''}</i></div>`).join('')}</div>`:'';
+  const sum=d.subs.length>1?`<div class="esum">${d.subs.map(x=>`<div style="border-left-color:${esc(x.c)}"><b>${esc(x.n)}</b><i>${x.t.length} ${x.t.length>1?'tópicos':'tópico'}${x.q?' · '+x.q+' '+(x.q>1?'questões':'questão')+(x.qc?' com '+esc(x.qc):''):''}</i></div>`).join('')}</div>`:'';
   return `<div class="edoc"><div class="ehead"><small>Conteúdo programático</small><h1>${esc(d.plan)}</h1><div class="echips">${d.chips.map(c=>`<span>${esc(c)}</span>`).join('')}${pr?`<span>${d.fin} de ${d.tot} estudados (${pct(d.fin,d.tot)}%)</span>`:''}</div>${pr?`<div class="eprog"><i style="width:${pct(d.fin,d.tot)}%"></i></div>`:''}</div>${sum}
   ${d.subs.map((x,i)=>{const b=edsBlockName(d,x,i),f=x.t.filter(t=>t.st==='fin').length;return `${b?`<div class="eblk">${esc(b)}</div>`:''}<section><h2 style="background:${esc(x.c)}">${esc(x.n)}<span>${[pr?f+'/'+x.t.length:'',edsQ(x)].filter(Boolean).join(' · ')}</span></h2><ol>${x.t.map(t=>`<li><code>${esc(t.id)}</code><div>${esc(t.t)}</div>${pr?`<em class="${esc(t.st)}">${STNAME[t.st]||''}</em>`:'<span></span>'}</li>`).join('')}</ol></section>`}).join('')}
   <div class="efoot">Gerado no planner de estudos em ${brFull(today())}</div></div>`;
@@ -4807,7 +4998,7 @@ function edsDoc(d){
 function edsMd(d){
   const pr=d.S.p,one=v=>String(v==null?'':v).replace(/\s+/g,' ').trim().replace(/([*`])/g,'\\$1');
   const L=['# '+one(d.plan),'',d.chips.join(' · ')+(pr?' · '+d.fin+' de '+d.tot+' estudados ('+pct(d.fin,d.tot)+'%)':''),''];
-  if(d.subs.length>1){L.push('## Resumo','','| Matéria | Tópicos | Questões na prova |','| --- | ---: | ---: |');d.subs.forEach(x=>L.push('| '+one(x.n).replace(/\|/g,'\\|')+' | '+x.t.length+' | '+(x.q||'—')+' |'));L.push('')}
+  if(d.subs.length>1){L.push('## Resumo','','| Matéria | Tópicos | Questões na prova |','| --- | ---: | ---: |');d.subs.forEach(x=>L.push('| '+one(x.n).replace(/\|/g,'\\|')+' | '+x.t.length+' | '+(x.q?x.q+(x.qc?' (com '+x.qc+')':''):'—')+' |'));L.push('')}
   d.subs.forEach((x,i)=>{const b=edsBlockName(d,x,i);if(b)L.push('---','','**'+b+'**','');
     L.push('## '+one(x.n),'');x.t.forEach(t=>L.push(pr?`- [${t.st==='fin'?'x':' '}] **${t.id}** ${one(t.t)}${t.st==='ini'||t.st==='rev'?' _('+STNAME[t.st]+')_':''}`:`- **${t.id}** ${one(t.t)}`));L.push('')});
   L.push('_Gerado no planner de estudos em '+brFull(today())+'_','');
@@ -4897,7 +5088,7 @@ const AGGH=['Matéria','Tempo','Sessões','Questões','Certas','Acertos'];
 function noteData(){
   const c=M().sim,B=simBlocks(c),W=simW();
   const bl={};B.forEach(b=>{bl[b.id]={n:b.n,T:+b.t||0,w:+b.w||0,exp:0,rows:[]}});
-  subjects().filter(x=>x.q>0).forEach(sb=>{const k=blkFor(sb.b).id,a=subjAcc(sb.n),exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].rows.push({sb,a,exp})});
+  qRows().forEach(({sb,a})=>{const k=blkFor(sb.b).id,exp=a?sb.q*a.p:0;bl[k].exp+=exp;bl[k].rows.push({sb,a,exp})});
   const nb=k=>bl[k].T?Math.min(10,bl[k].exp/bl[k].T*10):0;
   return {c,B,bl,nb,nota:B.reduce((a,b)=>a+bl[b.id].w*nb(b.id),0)/W,has:B.some(b=>bl[b.id].rows.length)};
 }
@@ -4920,7 +5111,7 @@ const REP={
     return {chips:[A.q+' questões',rPct(A.c,A.q)+' de acertos',hm(A.min)+' estudadas'],
       ask:'É o meu desempenho nos estudos para concurso. Dê uma segunda opinião: onde estou fraco, o que priorizar nas próximas semanas e por quê. Considere o peso de cada matéria.',
       blocks:[
-        {h:'Por matéria',head:['Matéria','Questões na prova','Questões feitas','Acertos','Últimas 8 semanas','Tempo'],rows:subjects().map(sb=>{const o=aggr(LG.filter(l=>l.s===sb.n)),a=subjAcc(sb.n);return [sb.n,sb.q==null?'–':sb.q,o.q,rPct(o.c,o.q),a?pf(a.p*100):'–',hm(o.min)]})},
+        {h:'Por matéria',head:['Matéria','Questões na prova','Questões feitas','Acertos','Últimas 8 semanas','Tempo'],rows:subjects().map(sb=>{const o=aggr(LG.filter(l=>l.s===sb.n)),a=subjAcc(sb.n);return [sb.n,qTxt(sb)||'–',o.q,rPct(o.c,o.q),a?pf(a.p*100):'–',hm(o.min)]})},
         {h:'Prioridades sugeridas pelo app',head:['#','Matéria','Motivo'],rows:prioRows().map((r,i)=>[i+1,r.sb.n,rTxt(r.why.join(' · ').replace(/<[^>]+>/g,''))])},
         {h:'Tópicos com mais erros (5 questões ou mais)',head:['Tópico','Certas','Acertos'],rows:weak.map(id=>[rTopic(id),(by[id].q-by[id].e)+'/'+by[id].q,rPct(by[id].q-by[id].e,by[id].q)]),empty:'Ainda não há tópicos com 5 questões ou mais.'}]};
   },
@@ -4974,7 +5165,7 @@ const REP={
     const wk=monday(today()),h=+M().hours||0,cy=cycleList();
     return {chips:[h+'h por semana',exK()==='sem'?'':'Prova '+examLbl()],
       ask:'É o meu ciclo de estudos semanal. Dê uma segunda opinião sobre a divisão do tempo, considerando as questões de cada matéria na prova, e sugira ajustes.',
-      blocks:[{h:'Divisão do tempo',head:['Matéria','Parte do tempo','Horas na semana','Feito nesta semana','Questões na prova'],rows:cy.map(x=>{const sb=subjects().find(y=>y.n===x.s);return [x.s,pf(+x.p||0),hm(h*60*(+x.p||0)/100),hm(minutesIn(wk,addDays(wk,6),x.s)),sb&&sb.q!=null?sb.q:'–']})}]};
+      blocks:[{h:'Divisão do tempo',head:['Matéria','Parte do tempo','Horas na semana','Feito nesta semana','Questões na prova'],rows:cy.map(x=>{const sb=subjects().find(y=>y.n===x.s);return [x.s,pf(+x.p||0),hm(h*60*(+x.p||0)/100),hm(minutesIn(wk,addDays(wk,6),x.s)),sb&&qTxt(sb)||'–']})}]};
   },
   cronograma(){
     const a=UI.wk||monday(today()),b=addDays(a,6),it=sortByDate(P.sched.filter(x=>x.d>=a&&x.d<=b)),late=P.sched.filter(x=>x.d<today()&&!x.ok&&x.s!=='Aviso').length;
@@ -5346,6 +5537,12 @@ function addRed(){
 }
 /* ---------- Nota estimada ---------- */
 /* ---------- Unificar matérias (somar uma matéria dentro de outra que já existe) ---------- */
+/* somar a matéria A dentro de B sem inflar as questões */
+function qMerge(L,A,B){
+  const hA=qLead(A,L),hB=qLead(B,L);
+  if(hA===hB){if(hA===A){B.q=A.q;delete B.qj;L.forEach(x=>{if(x!==B&&x!==A&&x.qj===A.n)x.qj=B.n})}return}
+  if(!A.qj&&A.q)hB.q=(+hB.q||0)+A.q;L.forEach(x=>{if(x.qj===A.n)x.qj=hB.n});
+}
 function fuseSubjects(a,b){
   const A=subjects().find(x=>x.n===a);if(!A)return;subjRenameOthers(a,b);
   P.topics.forEach(t=>{if(t.s===a)t.s=b});P.sched.forEach(x=>{if(x.s===a)x.s=b});allLogs().forEach(l=>{if(l.s===a)l.s=b});P.errs.concat(allCards()).forEach(x=>{if(x.s===a)x.s=b});
@@ -5354,7 +5551,7 @@ function fuseSubjects(a,b){
   Object.keys(M().grid).forEach(k=>{M().grid[k]=[...new Set((M().grid[k]||[]).map(x=>x===a?b:x))]});
   if(M().dailySubj===a)M().dailySubj=b;subjRefs(a,b);
   ((M().phases||{}).list||[]).forEach(ph=>{const its=ph.items||[];const ia=its.findIndex(x=>x.s===a),ib=its.findIndex(x=>x.s===b);if(ia<0)return;if(ib>=0){its[ib].min=(+its[ib].min||0)+(+its[ia].min||0);its.splice(ia,1)}else its[ia].s=b});
-  const B=subjects().find(x=>x.n===b);if(A.q&&B)B.q=(B.q||0)+A.q;if(B&&!B.u&&A.u)B.u=A.u;
+  const B=subjects().find(x=>x.n===b);if(B)qMerge(subjects(),A,B);if(B&&!B.u&&A.u)B.u=A.u;
   M().subjects=subjects().filter(x=>x!==A);
   save('meta','topics','sched','logs','errs',...Object.keys(P.arch).map(k=>'arch:'+k));render();toast(a+' foi somada a '+b+'.');
 }
@@ -5491,10 +5688,12 @@ function newPlanModal(){
   <div class="g2"><div><label class="f">Nome (ex.: TRT-4 · Analista Adm)</label><input type="text" id="npN"></div><div><label class="f">Banca</label><input type="text" id="npB" list="bancaList2" placeholder="ex.: FCC"><datalist id="bancaList2">${['FGV','FCC','Cebraspe','Vunesp','Cesgranrio','IBFC','Idecan','Quadrix','AOCP'].map(b=>`<option value="${b}">`).join('')}</datalist></div></div>
   <div class="g2"><div><label class="f">Data da prova</label><input type="date" id="npD" value="${addDays(today(),90)}"></div><div><label class="f">A data é</label><select id="npK"><option value="">Marcada</option><option value="est">Estimada (mês e ano)</option><option value="sem">Sem data</option></select></div></div>
   <label class="f">Começar com</label>
-  <select id="npM">${has?'<option value="paste">Colar o edital e comparar com o que já estudei</option>':''}<option value="blank">Em branco</option>${P?`<option value="subjects">As mesmas matérias e tópicos do ${multiC()?'concurso':'edital'} aberto (o progresso continua o mesmo)</option>`:''}</select>
-  <div id="npPaste" ${has?'':'hidden'}><label class="f">Tópicos do edital novo</label><textarea id="npT" style="min-height:160px" placeholder="# Direito Administrativo&#10;Atos administrativos&#10;Poderes administrativos&#10;# Direito do Trabalho&#10;Princípios do Direito do Trabalho"></textarea>
-  <p class="note" style="margin:6px 0 0">Uma linha com <b>#</b> é o nome da matéria; as seguintes são os tópicos dela. Se o tópico começar com um código (ex.: <code>DAD-01 Atos administrativos</code>), o código é usado.</p>
-  <p class="note" style="margin:10px 0 6px"><b>Edital ainda como no PDF?</b> Copie o comando, cole no Gemini junto com o edital e traga a resposta para esta caixa.</p><div class="row"><button class="btn sm sec" data-act="edgem" data-tgt="#npGemFb">✦ Copiar comando do Gemini</button></div><div id="npGemFb"></div></div>
+  <select id="npM">${has?'<option value="paste">Importar edital (texto ou arquivo) e ligar ao que já estudei</option>':''}<option value="blank">Em branco</option>${P?`<option value="subjects">As mesmas matérias e tópicos do ${multiC()?'concurso':'edital'} aberto (o progresso continua o mesmo)</option>`:''}</select>
+  <div id="npPaste" ${has?'':'hidden'}><label class="f" for="npF">Abrir arquivo (.txt ou .md)</label><input type="file" id="npF" accept=".txt,.md,text/plain,text/markdown">
+  <label class="chk" style="margin:10px 0"><input type="checkbox" id="npE" checked> Guardar o texto e a numeração do edital</label>
+  <label class="f">Ou cole aqui o conteúdo programático</label><textarea id="npT" style="min-height:160px" placeholder="# Direito Administrativo&#10;Atos administrativos&#10;Poderes administrativos&#10;# Direito do Trabalho&#10;Princípios do Direito do Trabalho"></textarea>
+  <p class="note" style="margin:6px 0 0">Pode colar direto do PDF: com o nome da matéria em maiúsculas seguido de dois-pontos, o app separa os itens pela numeração. Também vale uma linha com <b>#</b> para a matéria e um tópico por linha. Para já vir ligado, termine a linha com <code>=&gt; POR-01</code>.</p>
+  <p class="note" style="margin:10px 0 6px"><b>A colagem veio bagunçada?</b> Copie o comando, cole no Gemini junto com o edital e traga a resposta. Atenção: ele reorganiza o texto e tira a numeração.</p><div class="row"><button class="btn sm sec" data-act="edgem" data-tgt="#npGemFb">✦ Copiar comando do Gemini</button></div><div id="npGemFb"></div></div>
   <div class="row" style="margin-top:16px"><button class="btn" data-act="newplanok">${has?'Continuar':'Criar'}</button><button class="btn ghost" data-act="mclose">Cancelar</button></div>`,true,has);
 }
 /* ================= registro de estudo: uma janela só (cronômetro, manual, cronograma e edição) =================
@@ -5958,6 +6157,11 @@ document.addEventListener('click',async e=>{
     case 'ngrevall': {const b=$('#erNudge');if(b)b.hidden=true;startDeck('due',{s:el.dataset.s},'ect');break}
     /* Parte B: painel do tópico e integração com os ciclos */
     case 'tpanel': e.preventDefault();topicPanel(id);break;
+    case 'edadd': if(!edHas(ED_PRE.k))edAdd();break;
+    case 'editem': edModal(id);break;
+    case 'edun': edLinks(it=>{it.l=it.l.filter(x=>x!==id)});break;
+    case 'eduse': edLinks(it=>{it.l=[id];delete it.sg},'Pronto: este item agora conta junto com '+id+'.');break;
+    case 'edkeep': edLinks(it=>{delete it.sg});break;
     /* Parte C */
     case 'ncclear': {const r=UI.nc&&UI.nc.rows[+el.dataset.i];if(r){r.id='';r.how='';r.on=false;ncModal()}break}
     case 'ncf': if(UI.nc){UI.nc.f=el.dataset.k;ncModal()}break;
@@ -6083,7 +6287,7 @@ document.addEventListener('click',async e=>{
     case 'brestoreok': closeModal();restoreText(UI._bk||'');break;
     case 'newplan': newPlanModal();break;
     case 'newplanok': {const n=$('#npN').value.trim();if(!n){toast('Dê um nome ao concurso.');return}const md=$('#npM').value,K2=$('#npK')?$('#npK').value:'',B=($('#npB')&&$('#npB').value.trim())||'';let ex=$('#npD').value;if(K2==='est'&&ex)ex=ex.slice(0,8)+'01';
-      if(md==='paste'){const tx=$('#npT').value;if(!tx.trim()){toast('Cole a lista de tópicos do edital novo.');return}ncStart({name:n,banca:B,exam:ex,exK:K2,text:tx});break}
+      if(md==='paste'){const tx=$('#npT').value;if(!tx.trim()){toast('Cole a lista de tópicos do edital novo.');return}ncStart({name:n,banca:B,exam:ex,exK:K2,text:tx,ed:!!($('#npE')&&$('#npE').checked)});break}
       createPlan(n,ex,md,{banca:B,exK:K2});break}
     case 'planopen': switchPlan(id);break;
     case 'plandel': {const p=C.plans.find(x=>x.id===id);confirmModal(C.plans.length>1?`Excluir o concurso <b>${esc(p.name)}</b>? Saem a data, os pesos, o ciclo, o cronograma, os simulados e as redações dele. Os tópicos, as revisões, os erros, as fichas e as sessões de estudo continuam no banco comum.`:`Excluir o edital <b>${esc(p.name)}</b> com o cronograma, os simulados e as redações dele? Os tópicos, as revisões, os erros, as fichas e as sessões de estudo continuam guardados. Isso não pode ser desfeito (faça um backup antes, se quiser).`,'plandelok',`data-id="${esc(id)}"`);break}
@@ -6107,8 +6311,8 @@ document.addEventListener('click',async e=>{
     case 'qdel': {C.quotes=(C.quotes||[]).filter((x,i)=>i!==+el.dataset.i);save('config');quotesModal();render();break}
     case 'imp': {const t=topicById(id);t.imp={Alta:'Média',Média:'Baixa',Baixa:'Alta'}[t.imp]||'Alta';save('topics');render();if(el.dataset.pan)topicPanel(id);break}
     case 'tdel': confirmModal('Excluir este tópico? As revisões dele somem; os registros de tempo continuam, e os erros e as fichas dele vão para “Sem tópico”.','tdelok',`data-id="${esc(id)}"`);break;
-    case 'tdelok': if(P.cov&&coveredBy(id).length>1){delete P.cov[id];save();closeModal();render();toast(id+' saiu deste concurso. Ele continua nos outros que o cobram, com as revisões, os erros e as fichas.');break}
-      P.topics=P.topics.filter(t=>t.id!==id);P.errs.concat(allCards()).forEach(x=>{if(x.tid===id)x.tid=null});Object.values(DATA.plans).forEach(pl=>{if(pl.cov)delete pl.cov[id]});save('topics');closeModal();render();break;
+    case 'tdelok': if(P.cov&&coveredBy(id).length>1){delete P.cov[id];edRemap(DATA.plans[C.active],{[id]:null});save();closeModal();render();toast(id+' saiu deste concurso. Ele continua nos outros que o cobram, com as revisões, os erros e as fichas.');break}
+      P.topics=P.topics.filter(t=>t.id!==id);P.errs.concat(allCards()).forEach(x=>{if(x.tid===id)x.tid=null});Object.values(DATA.plans).forEach(pl=>{if(pl.cov)delete pl.cov[id];edRemap(pl,{[id]:null})});save('topics');closeModal();render();break;
     case 'tmove': {const tp=topicById(id);const si=STATUS.findIndex(x=>x[0]===tp.st)+(+el.dataset.d);if(si>=0&&si<STATUS.length){setStatus(tp,STATUS[si][0]);save('topics');render();toast(tp.id+' → '+STATUS[si][1])}break}
     case 'trfin': {const tp=topicById(id);const ns=tp.st==='fin'?'todo':'fin';setStatus(tp,ns);save('topics');render();toast(ns==='fin'?tp.id+' estudado · '+rvWord(tp):tp.id+' voltou para A fazer');break}
     case 'trstart': {const tp=topicById(id);if(tp.st==='todo'){setStatus(tp,'ini');save('topics')}timerSwitch({s:tp.s,tid:tp.id,go:1});break}
@@ -6119,7 +6323,7 @@ document.addEventListener('click',async e=>{
     case 'plmore': UI.plShow[el.dataset.k]=(UI.plShow[el.dataset.k]||12)+20;render();break;
     case 'sadd': {const n=$('#newSubj').value.trim();if(!n){toast('Escreva o nome da matéria.');return}if(subjNames().some(x=>x.toLowerCase()===n.toLowerCase())){toast('Essa matéria já existe.');return}if(EXTRAS.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast('Esse nome é reservado; use outro.');return}addSubject(n,$('#newSubjB').value);save('meta');render();toast('Matéria adicionada.');break}
     case 'sdel': {const s=subjects()[+el.dataset.i];const n=ET().filter(t=>t.s===s.n).length;confirmModal(`Remover a matéria <b>${esc(s.n)}</b> e os ${n} tópicos dela? Os itens ainda não feitos do cronograma também saem. As sessões já registradas continuam nas estatísticas.`,'sdelok',`data-i="${el.dataset.i}"`);break}
-    case 'sdelok': {const s=subjects()[+el.dataset.i];M().subjects=subjects().filter(x=>x!==s);{const mine=P.topics.filter(t=>t.s===s.n&&covers(P,t.id)),keep=new Set(mine.filter(t=>P.cov&&coveredBy(t.id).length>1).map(t=>t.id));mine.forEach(t=>{if(P.cov)delete P.cov[t.id]});const gone=new Set(mine.filter(t=>!keep.has(t.id)).map(t=>t.id));P.topics=P.topics.filter(t=>!gone.has(t.id));P.errs.concat(allCards()).forEach(x=>{if(gone.has(x.tid))x.tid=null})}P.sched=P.sched.filter(x=>x.s!==s.n||x.ok);M().cycle=(M().cycle||[]).filter(x=>x.s!==s.n);Object.keys(M().grid).forEach(k=>{M().grid[k]=(M().grid[k]||[]).filter(x=>x!==s.n)});if(M().dailySubj===s.n)M().dailySubj=subjNames()[0];save('meta','topics','sched');closeModal();render();break}
+    case 'sdelok': {const s=subjects()[+el.dataset.i];qDrop(subjects(),s);M().subjects=subjects().filter(x=>x!==s);{const mine=P.topics.filter(t=>t.s===s.n&&covers(P,t.id)),keep=new Set(mine.filter(t=>P.cov&&coveredBy(t.id).length>1).map(t=>t.id));mine.forEach(t=>{if(P.cov)delete P.cov[t.id]});edRemap(DATA.plans[C.active],Object.fromEntries(mine.map(t=>[t.id,null])));const gone=new Set(mine.filter(t=>!keep.has(t.id)).map(t=>t.id));Object.values(DATA.plans).forEach(pl=>edRemap(pl,Object.fromEntries([...gone].map(x=>[x,null]))));P.topics=P.topics.filter(t=>!gone.has(t.id));P.errs.concat(allCards()).forEach(x=>{if(gone.has(x.tid))x.tid=null})}P.sched=P.sched.filter(x=>x.s!==s.n||x.ok);M().cycle=(M().cycle||[]).filter(x=>x.s!==s.n);Object.keys(M().grid).forEach(k=>{M().grid[k]=(M().grid[k]||[]).filter(x=>x!==s.n)});if(M().dailySubj===s.n)M().dailySubj=subjNames()[0];save('meta','topics','sched');closeModal();render();break}
     case 'bulk': {const v=$('#bulk').value;if(!v.trim()){toast('Cole a lista de tópicos.');return}bulkImport(v);break}
     case 'wk': UI.wk=addDays(UI.wk,+el.dataset.n);render();break;
     case 'wktoday': UI.wk=monday(today());render();break;
@@ -6202,6 +6406,7 @@ document.addEventListener('change',e=>{
     if(a==='rgfin'){rgDirty();R.sel[+el.dataset.i].fin=el.checked;return}
     return}
   if(a==='spt'){const S=UI.stPick.sel;if(el.checked)S.add(id);else S.delete(id);spPaint();const c=document.querySelector(`#spL [data-id="${CSS.escape(id)}"]`);if(c)c.focus();return}
+  if(el.id==='npF'){const f=el.files&&el.files[0];if(f)f.text().then(t=>{const b=$('#npT');if(b){b.value=t;const n=$('#npN');if(n&&!n.value)n.value=f.name.replace(/\.(txt|md)$/i,'');toast('Arquivo aberto. Toque em Continuar para conferir os vínculos.')}});return}
   if(el.id==='npM'){const b=$('#npPaste');if(b)b.hidden=el.value!=='paste';const ok=document.querySelector('[data-act=newplanok]');if(ok)ok.textContent=el.value==='paste'?'Continuar':'Criar';return}
   if(el.id==='qFile'){const f=el.files[0];if(f)f.text().then(addQuotesBulk);return}
   if(el.classList.contains('bfile')){const f=el.files[0];if(!f)return;f.text().then(t=>{UI._bk=t;if(hasData(DATA))confirmModal('Abrir esse arquivo troca todos os editais deste app pelos do arquivo.','brestoreok');else restoreText(t)});el.value='';return}
@@ -6245,7 +6450,10 @@ document.addEventListener('change',e=>{
       if(fut.length)confirmModal(sb.mode==='livre'?`Trocar os ${fut.length} próximos itens de <b>${esc(sb.n)}</b> no cronograma por blocos livres (questões e revisão, sem tópico)?`:`<b>${esc(sb.n)}</b> voltou a ser por tópicos. Para os próximos itens do cronograma seguirem os tópicos, gere o cronograma de novo a partir de hoje (aba Cronograma).`,sb.mode==='livre'?'smodeconv':'mclose',`data-k="${esc(sb.n)}"`);break}
     case 'sqw': {const sb=subjects()[+el.dataset.i];if(el.value==='')delete sb.qw;else sb.qw=Math.max(0,+el.value||0);save('meta');break}
     case 'slink': {const sb=subjects()[+el.dataset.i];let v=el.value.trim();if(v&&/^[a-z][a-z0-9+.-]*:/i.test(v)&&!/^https?:\/\//i.test(v))v='!';else if(v&&!/^https?:\/\//i.test(v))v='https://'+v;if(v&&!okUrl(v)){toast('Esse link não parece válido.');el.value=sb.u||'';return}if(v)sb.u=v;else delete sb.u;save('meta');render();toast(v?'Link guardado. Ele aparece no Ciclo, no Início e no Cronômetro.':'Link removido.');break}
-    case 'sq': {const sb=subjects()[+el.dataset.i];if(el.value==='')delete sb.q;else sb.q=Math.max(0,+el.value||0);save('meta');break}
+    case 'sq': {const sb=qLead(subjects()[+el.dataset.i]);if(el.value==='')delete sb.q;else sb.q=Math.max(0,+el.value||0);save('meta');render();break}
+    case 'sqj': {const L=subjects(),sb=L[+el.dataset.i],to=el.value,F=L.filter(x=>x.qj===sb.n);
+      if(to){const hd=L.find(x=>x.n===to);if(!hd)break;if(hd.q==null&&sb.q!=null)hd.q=sb.q;F.forEach(x=>x.qj=to);sb.qj=to;delete sb.q}else delete sb.qj;
+      save('meta');render();toast(to?sb.n+' e '+to+' dividem as mesmas questões.':sb.n+': informe as questões dela.');break}
     case 'goal': {const g=goals().slice();const [h,mm]=(el.value||'0:0').split(':').map(Number);g[+el.dataset.dw]=(h||0)*60+(mm||0);M().goals=g;save('meta');render();break}
     case 'erflt': UI.erF=el.value;render();break;
     case 'fgx': UI.fgX=+el.value;render();break;
@@ -6269,7 +6477,7 @@ document.addEventListener('change',e=>{
     case 'tnst': UI.tnst=el.value;break;
     case 'sgroup': {const sb=subjects()[+el.dataset.i];const v=el.value.trim();if(v&&v!==sb.n)sb.g=v;else delete sb.g;save('meta');break}
     case 'sname': {const s=subjects()[+el.dataset.i];const nv=el.value.trim();if(!nv||nv===s.n)return;if(subjNames().includes(nv)||EXTRAS.some(x=>x.n===nv)){toast('Já existe uma matéria com esse nome.');el.value=s.n;return}
-      const old=s.n;s.n=nv;subjRenameOthers(old,nv);P.topics.forEach(t=>{if(t.s===old)t.s=nv});P.errs.concat(allCards()).forEach(x=>{if(x.s===old)x.s=nv});P.sched.forEach(x=>{if(x.s===old)x.s=nv});allLogs().forEach(l=>{if(l.s===old)l.s=nv});(M().cycle||[]).forEach(x=>{if(x.s===old)x.s=nv});((M().phases||{}).list||[]).forEach(p=>(p.items||[]).forEach(x=>{if(x.s===old)x.s=nv}));Object.keys(M().grid).forEach(k=>{M().grid[k]=(M().grid[k]||[]).map(x=>x===old?nv:x)});if(M().dailySubj===old)M().dailySubj=nv;subjRefs(old,nv);
+      const old=s.n;s.n=nv;subjects().forEach(x=>{if(x.qj===old)x.qj=nv});subjRenameOthers(old,nv);P.topics.forEach(t=>{if(t.s===old)t.s=nv});P.errs.concat(allCards()).forEach(x=>{if(x.s===old)x.s=nv});P.sched.forEach(x=>{if(x.s===old)x.s=nv});allLogs().forEach(l=>{if(l.s===old)l.s=nv});(M().cycle||[]).forEach(x=>{if(x.s===old)x.s=nv});((M().phases||{}).list||[]).forEach(p=>(p.items||[]).forEach(x=>{if(x.s===old)x.s=nv}));Object.keys(M().grid).forEach(k=>{M().grid[k]=(M().grid[k]||[]).map(x=>x===old?nv:x)});if(M().dailySubj===old)M().dailySubj=nv;subjRefs(old,nv);
       save('meta','topics','sched','logs',...Object.keys(P.arch).map(k=>'arch:'+k));render();toast('Matéria renomeada.');break}
     case 'smmode': UI.smMode=el.value==='m'?'m':'b';render();break;
     case 'simmin': {const v=el.value.trim();M().sim.min=v===''?null:Math.max(0,Math.min(10,+v||0));save('meta');break}
