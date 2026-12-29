@@ -192,6 +192,8 @@ td:first-child,td:last-child{border-radius:0}
 td.num,th.num{text-align:right}
 td input[type=number]{width:80px;padding:5px 9px;min-height:30px;text-align:right;border-radius:8px}
 td input[type=text]{padding:5px 10px;min-height:30px;width:100%;border-radius:8px}
+td input[type=text].cyhr{width:76px;padding:5px 9px;text-align:right}
+@media (max-width:700px){td input[type=text].cyhr{min-height:40px}}
 td select{padding:5px 10px;min-height:30px;border-radius:8px}
 table.stt tr.sub td{background:var(--surface-2);font-size:12.5px}
 tr.tot td{background:var(--p1-soft);font-weight:600}
@@ -1437,7 +1439,7 @@ table.stk tr.tot{background:none;border-radius:0;padding:12px 0;border-top:1px s
 (function(){
 'use strict';
 /* ================= app ================= */
-const APP_VERSION='2026.12.28-3';
+const APP_VERSION='2026.12.28-4';
 const GOOGLE_CLIENT_ID='681239259252-tp0tso3opp3gc5oh1m7n76srfpt2pv1i.apps.googleusercontent.com';
 const SCOPE='https://www.googleapis.com/auth/drive.file openid email';
 const DFILE='planner-estudos-dados.json',DFOLDER='Planner de Estudos - backups';
@@ -2394,6 +2396,17 @@ function seqHTML(rows){
   return `<div class="seqh"><b>Sequência de estudo</b><span class="leg">muda sozinha · toque em ▶ para estudar outra antes</span></div>
   <div class="seqs">${L.map((x,i)=>{const r=x.r;return `<div class="seqr ${x.cl}"><span class="seqn">${x.cl==='dn'?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':i+1}</span><div class="seqt"><b>${esc(r.x.s)}${r.x.rot?' <span class="pill sm">↻</span>':''}</b><div class="bar"><i style="width:${Math.min(100,pct(r.done,r.h||1))}%;${r.done>=r.h?'background:var(--good)':''}"></i></div></div><span class="seqp">${x.lb}<span class="sr" style="position:absolute;left:-9999px"> · ${hm(r.done*60)} de ${hm(r.h*60)}</span></span>${cr&&x.cl!=='dn'?`<button class="seqgo" data-act="cystart" data-s="${esc(r.x.s)}" title="Estudar ${esc(r.x.s)} agora" aria-label="Estudar ${esc(r.x.s)} agora"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>`:`<span class="cyv">${hm(r.done*60)} / ${hm(r.h*60)}</span>`}</div>`}).join('')}</div>`;
 }
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.classList||!t.classList.contains('cyhr'))return;const v=t.value;setTimeout(()=>{if(t.value===v&&document.activeElement===t)t.select()},30)});
+/* aceita 3 · 2,5 · 2:30 · 2h30 · 45min */
+function parseHours(txt){const s=String(txt||'').trim().toLowerCase().replace(/\s+/g,'');let m;
+  if((m=s.match(/^(\d+)min$/)))return +m[1]/60;
+  if((m=s.match(/^(\d{1,3})(?::|h)([0-5]?\d)?(?:h|min|m)?$/)))return +m[1]+(+m[2]||0)/60;
+  if((m=s.match(/^(\d{1,3}(?:[.,]\d+)?)h?$/)))return +m[1].replace(',','.');
+  return null}
+/* redesenha sem tirar o cursor do campo em que a pessoa acabou de entrar */
+function renderKeep(){setTimeout(()=>{const a=document.activeElement;let sel='';
+  if(a&&a.dataset&&a.dataset.act&&/INPUT|SELECT/.test(a.tagName))sel='[data-act="'+a.dataset.act+'"]'+['i','dw','j'].map(k=>a.dataset[k]!=null?'[data-'+k+'="'+a.dataset[k]+'"]':'').join('');
+  render();if(sel){const n=$(sel);if(n)n.focus({preventScroll:true})}},0)}
 function cycRows(){
   const m=M(),cy=(M().cycle||[]).length?cycleList():[],t=today(),wk=monday(t),end=addDays(wk,6);
   return cy.map(x=>{const h=m.hours*(+x.p||0)/100,done=minutesIn(wk,end,x.s)/60;return {x,h,done,falta:Math.max(0,h-done)}}).filter(r=>r.h>0&&r.x.s!=='Revisão');
@@ -2993,12 +3006,12 @@ function vCiclos(){
   const gridSel=dw=>{const arr=(m.grid[dw]||[]).slice();while(arr.length<3)arr.push('');
     return arr.slice(0,3).map((s,j)=>`<select data-act="grid" data-dw="${dw}" data-j="${j}"><option value="">—</option>${studyNames().map(n=>`<option ${n===s?'selected':''}>${esc(n)}</option>`).join('')}</select>`).join('')};
   return `<h1>Ciclos</h1>
-  <p class="note">Quanto do tempo semanal vai para cada matéria. O feito vem do Tempo de estudos (semana de ${br(wk)} a ${br(end)}).</p>
+  <p class="note">Quanto do tempo semanal vai para cada matéria. O feito vem do Tempo de estudos (semana de ${br(wk)} a ${br(end)}). Dá para mudar a % ou as horas de cada matéria (ex.: 3, 2,5 ou 2:30); ao mudar as horas, as outras ficam iguais e o total da semana acompanha.</p>
   ${vd?`<div class="alert ok"><span class="dot"></span><div class="tx">${voltaAlert(vd)}</div><div class="acts"><button class="btn sm" data-act="vtgo">Ver</button><button class="btn sm ghost" data-act="vtno">Agora não</button></div></div>`:''}
   ${rfs&&rfs.p>rfs.cur+0.5?`<div class="alert"><span class="dot"></span><div class="tx">Reta final ligada: cerca de ${Math.round(rfs.perWk)} revisões por semana. A sugestão é ${String(rfs.p).replace('.',',')}% de Revisão no ciclo (hoje ${String(rfs.cur).replace('.',',')}%).</div><div class="acts"><button class="btn sm" data-act="rfcy">Ver antes e depois</button></div></div>`:''}
   ${cyWheel(rows,nxt)}
   <table class="stk"><thead><tr><th>Matéria</th><th class="num">% do ciclo</th><th class="num">h/semana</th><th class="num hidem">Feito</th><th class="num">Falta</th><th class="hidem" style="width:26%">Progresso da semana</th><th></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td>${subjTag(r.x.s)}${subjLink(r.x.s)}${r.x.rot?' <span class="pill" title="Muda sozinha conforme o rodízio">↻ rodízio</span>':''}${r.x.why?`<div class="note hidem" style="margin:4px 0 0">${esc(r.x.why)}</div>`:''}</td><td class="num"><input type="number" min="0" max="100" step="0.5" value="${r.x.p}" data-act="cyp" data-i="${r.i}"></td><td class="num">${hm(r.h*60)}</td><td class="num hidem">${hm(r.done*60)}</td><td class="num">${hm(r.falta*60)}</td><td class="hidem"><div class="bar"><i style="width:${Math.min(100,pct(r.done,r.h||1))}%;background:${dcol(r.x.s)}"></i></div></td><td><button class="ico ink" data-act="cydel" data-i="${r.i}" title="Tirar do ciclo">✕</button></td></tr>`).join('')}
+  ${rows.map(r=>`<tr><td>${subjTag(r.x.s)}${subjLink(r.x.s)}${r.x.rot?' <span class="pill" title="Muda sozinha conforme o rodízio">↻ rodízio</span>':''}${r.x.why?`<div class="note hidem" style="margin:4px 0 0">${esc(r.x.why)}</div>`:''}</td><td class="num"><input type="number" min="0" max="100" step="0.5" value="${r.x.p}" data-act="cyp" data-i="${r.i}"></td><td class="num"><input type="text" class="cyhr" inputmode="decimal" autocomplete="off" value="${hm(r.h*60).slice(0,-1)}" data-act="cyhr" data-i="${r.i}" aria-label="Horas por semana de ${esc(r.x.s)}"></td><td class="num hidem">${hm(r.done*60)}</td><td class="num">${hm(r.falta*60)}</td><td class="hidem"><div class="bar"><i style="width:${Math.min(100,pct(r.done,r.h||1))}%;background:${dcol(r.x.s)}"></i></div></td><td><button class="ico ink" data-act="cydel" data-i="${r.i}" title="Tirar do ciclo">✕</button></td></tr>`).join('')}
   </tbody></table>
   ${rvCycleBox()}
   <div class="row"><span style="color:${Math.abs(sum-100)>0.01?'var(--bad)':'var(--muted)'};font-size:12.5px">Soma: ${Math.round(sum*10)/10}% ${Math.abs(sum-100)>0.01?'· ajuste para dar 100%':'✓'}</span><span class="spacer"></span>
@@ -3007,7 +3020,7 @@ function vCiclos(){
   ${phaseBox()}
   ${rotBox()}
   <h2>Meta de estudo por dia</h2>
-  <p class="note">Horas que você quer estudar em cada dia da semana. Aparecem no Início, com a barra da meta e a sequência de dias cumpridos. Soma da semana: <b>${hm(goals().reduce((a,b)=>a+b,0))}</b>.</p>
+  <p class="note">Horas que você quer estudar em cada dia da semana. Aparecem no Início, com a barra da meta e a sequência de dias cumpridos. Soma da semana: <b id="goalSum">${hm(goals().reduce((a,b)=>a+b,0))}</b>.</p>
   <div class="row" style="gap:8px">${[1,2,3,4,5,6,0].map(dw=>`<label class="fld"><span>${WD[dw]}</span><input type="time" value="${pad(Math.floor(goals()[dw]/60))}:${pad(goals()[dw]%60)}" data-act="goal" data-dw="${dw}" style="width:105px"></label>`).join('')}</div>
   <h2>Grade da semana (usada para gerar o cronograma)</h2>
   <p class="note"><label class="chk"><input type="checkbox" data-act="port" ${m.port?'checked':''}> 30 min diários de</label>
@@ -6431,10 +6444,14 @@ document.addEventListener('change',e=>{
       if(x.ok&&x.s!=='Aviso'&&!(T.sched===id)&&modOn('tempo'))doneModal(x);break}
     case 'schedmove': {const x=P.sched.find(y=>y.id===id);if(el.value){x.d=el.value;sortByDate(P.sched);save('sched');render()}break}
     case 'addsubj': UI.addSubj=el.value;UI.addD=$('#addD').value;render();break;
-    case 'hours': M().hours=Math.max(1,+el.value||20);save('meta');render();break;
+    case 'hours': M().hours=Math.max(1,+el.value||20);save('meta');renderKeep();break;
     case 'rotevery': {const r=M().rot||{subs:[],start:monday(today())};const cur=rotSubj();r.every=Math.max(1,+el.value||1);r.start=monday(today());M().rot=r;
       if(cur){const i=r.subs.indexOf(cur);if(i>0)r.subs=r.subs.slice(i).concat(r.subs.slice(0,i))}save('meta');render();break}
-    case 'cyp': {const cy=clone(cycleList());cy[+el.dataset.i].p=Math.max(0,+el.value||0);M().cycle=cy;save('meta');render();break}
+    case 'cyp': {const cy=clone(cycleList());cy[+el.dataset.i].p=Math.max(0,+el.value||0);M().cycle=cy;save('meta');renderKeep();break}
+    case 'cyhr': {const v=parseHours(el.value);if(v==null){toast('Digite as horas assim: 3, 2,5 ou 2:30');renderKeep();break}
+      const cy=clone(cycleList()),i=+el.dataset.i,H=M().hours;const hs=cy.map((x,j)=>j===i?v:H*(+x.p||0)/100);const tot=hs.reduce((a,b)=>a+b,0);
+      if(tot<=0){toast('Deixe pelo menos uma matéria com horas');renderKeep();break}
+      cy.forEach((x,j)=>x.p=Math.round(hs[j]/tot*10000)/100);M().cycle=cy;M().hours=Math.round(tot*100)/100;save('meta');renderKeep();break}
     case 'grid': {const g=clone(M().grid||{});const dw=el.dataset.dw;const arr=(g[dw]||[]).slice();while(arr.length<3)arr.push('');arr[+el.dataset.j]=el.value;g[dw]=arr.filter(Boolean);M().grid=g;save('meta');break}
     case 'altafirst': M().altaFirst=el.checked;save('meta');break;
     case 'port': M().port=el.checked;if(el.checked&&!M().dailySubj)M().dailySubj=subjNames()[0];save('meta');break;
@@ -6454,7 +6471,7 @@ document.addEventListener('change',e=>{
     case 'sqj': {const L=subjects(),sb=L[+el.dataset.i],to=el.value,F=L.filter(x=>x.qj===sb.n);
       if(to){const hd=L.find(x=>x.n===to);if(!hd)break;if(hd.q==null&&sb.q!=null)hd.q=sb.q;F.forEach(x=>x.qj=to);sb.qj=to;delete sb.q}else delete sb.qj;
       save('meta');render();toast(to?sb.n+' e '+to+' dividem as mesmas questões.':sb.n+': informe as questões dela.');break}
-    case 'goal': {const g=goals().slice();const [h,mm]=(el.value||'0:0').split(':').map(Number);g[+el.dataset.dw]=(h||0)*60+(mm||0);M().goals=g;save('meta');render();break}
+    case 'goal': {if(!el.value)break;const g=goals().slice();const [h,mm]=el.value.split(':').map(Number);g[+el.dataset.dw]=(h||0)*60+(mm||0);M().goals=g;save('meta');const t=$('#goalSum');if(t)t.textContent=hm(g.reduce((a,b)=>a+b,0));break}
     case 'erflt': UI.erF=el.value;render();break;
     case 'fgx': UI.fgX=+el.value;render();break;
     case 'rfd': UI.rfD=+el.value;rfModal();break;
